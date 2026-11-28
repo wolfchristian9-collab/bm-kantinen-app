@@ -18,6 +18,13 @@ Technik und Begründungen: [DECISIONS.md](DECISIONS.md). Mögliche Erweiterungen
 3. **Kochen:** Im Wochenplan auf das Gericht tippen → *Als gekocht markieren* (oder am Rezept *Heute gekocht*). Die Zutaten werden für die eingetragene Personenzahl aus dem Lager abgebucht. Versehen? *Rückgängig*.
 4. **Inventur:** Im Lager auf ein Lebensmittel tippen → *Inventur* → gezählten Bestand eingeben.
 
+### Einkaufsliste in Apples „Erinnerungen“ übernehmen
+
+In der Einkaufsliste oben auf das Listen-Symbol tippen. Übernommen werden nur die offenen Positionen.
+- **Kopieren & einfügen:** *Liste kopieren* → in Erinnerungen die (gemeinsame) Liste öffnen → *Neue Erinnerung* → *Einfügen*. Jede Zeile wird eine eigene Erinnerung.
+- **Kurzbefehl (ein Tipp):** einmalig einen Kurzbefehl anlegen (Anleitung direkt im Dialog: *Text teilen* bei neuen Zeilen → *Wiederholen mit jedem Objekt* → *Erinnerung hinzufügen* in eure Liste). Danach überträgt *Mit Kurzbefehl übertragen* alles direkt.
+- **Als Text teilen:** z. B. per Nachrichten.
+
 ---
 
 ## 1. Lokal starten

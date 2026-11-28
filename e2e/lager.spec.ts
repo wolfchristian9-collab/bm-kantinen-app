@@ -159,3 +159,24 @@ test('Favoriten, Kochstatistik und Vorschläge', async ({ page }) => {
   await page.getByTestId('recipe-picker').getByTestId('suggestion-card').first().click();
   await expect(page.getByTestId('day-card').nth(0).getByTestId('week-entry')).toHaveCount(1);
 });
+
+test('Einkaufsliste in Erinnerungen übernehmen (Text je Zeile, ohne Erledigtes)', async ({ page }) => {
+  await page.goto('./');
+  await gotoTab(page, 'wochenplan');
+  await page.getByTestId('day-card').nth(0).getByTestId('add-entry').click();
+  await page.getByTestId('recipe-picker').getByRole('searchbox').fill('Kartoffelsuppe');
+  await page.getByTestId('picker-item').first().click();
+  await gotoTab(page, 'einkauf');
+  await einkauf(page, 'Möhren').click();
+  await page.getByTestId('extra-input').fill('Servietten');
+  await page.getByTestId('extra-input').press('Enter');
+  await page.getByTestId('shopping-reminders').click();
+  const text = page.getByTestId('reminders-text');
+  await expect(text).toContainText('Kartoffeln 9,38 kg');
+  await expect(text).toContainText('Servietten');
+  await expect(text).not.toContainText('Möhren');
+  const zeilen = (await text.textContent())!.split('\n');
+  expect(zeilen.length).toBe((await page.getByTestId('shopping-item').count()) - 1 + 1);
+  await page.getByTestId('reminders-copy').click();
+  await expect(page.getByTestId('reminders-copy')).toContainText('Kopiert');
+});

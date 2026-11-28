@@ -145,3 +145,11 @@ Ursache: Der Inhaltsbereich neben der Seitenleiste ist ein Flex-Element ohne `mi
 - **Verdeckte Sheet-Schaltflächen auf dem iPhone (z. B. „Entfernen“ im Wochenplan):** iOS beschneidet `position: fixed`-Elemente innerhalb eines scrollenden Bereichs auf dessen Grenzen; der Seitenbereich endet über der Tab-Leiste. Sheets werden deshalb per Portal direkt in `<body>` gerendert. Bestätigungsdialoge liegen eine Ebene darüber, Hinweis-Toasts wandern bei offenem Sheet nach oben.
 - **Zutaten-Editor auf dem iPhone:** Unter 600 px Breite steht der Zutatenname in einer eigenen Zeile über die volle Breite, Menge und Einheit darunter.
 - **Lager → Zugang:** „+ Neu“ legt ein Lebensmittel mit Kategorie und Basiseinheit an und wählt es direkt für die Buchung aus.
+- **Sheets über der Tab-Leiste:** Solange die Tab-Leiste sichtbar ist, enden Sheets direkt über ihr (zusätzliche Absicherung zum Portal) – die Leiste kann deren Schaltflächen damit in keinem Fall verdecken.
+
+## Export in Apples „Erinnerungen“
+
+Eine Web-App kann nicht direkt in die Erinnerungen-App schreiben (keine Web-Schnittstelle, kein Backend gewünscht). Umsetzung daher ohne Server:
+1. **Kopieren & Einfügen:** Die offenen Positionen werden zeilenweise in die Zwischenablage kopiert. Erinnerungen legt beim Einfügen mehrzeiligen Texts je Zeile eine eigene Erinnerung an – das funktioniert auch in einer geteilten Liste.
+2. **Kurzbefehl:** `shortcuts://run-shortcut?name=…&input=text&text=…` startet einen einmalig vom Nutzer angelegten Kurzbefehl (Text bei Zeilenumbrüchen teilen → je Zeile „Erinnerung hinzufügen“ in die gewählte Liste). Der Name ist im Dialog einstellbar.
+3. **Teilen als Text** über das System-Teilen-Menü.

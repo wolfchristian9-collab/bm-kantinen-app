@@ -14,7 +14,8 @@ import { LEBENSMITTEL_KATEGORIEN, type Einheit, type Einkaufsstatus, type Lagerb
 import { DecimalInput, EmptyState, Page, Sheet, Spinner, Toggle } from '../../ui/components';
 import { confirmDialog, toast } from '../../ui/dialogs';
 import { useQuery } from '../../ui/hooks';
-import { IconBox, IconCalendar, IconCart, IconCheck, IconDoc, IconPlus, IconTrash } from '../../ui/icons';
+import { IconBox, IconCalendar, IconCart, IconCheck, IconChecklist, IconDoc, IconPlus, IconTrash } from '../../ui/icons';
+import { einkaufAlsZeilen, RemindersSheet } from './RemindersSheet';
 import { navigate } from '../../router';
 import { useFileShare } from '../../ui/share';
 import { WeekNav } from '../weekplan/WeekNav';
@@ -97,6 +98,7 @@ export function ShoppingPage({ montag }: { montag: string }) {
   const [neu, setNeu] = useState('');
   const [hide, setHide] = useState(loadHide);
   const [einlagern, setEinlagern] = useState<EinkaufsPosition[] | null>(null);
+  const [erinnerungen, setErinnerungen] = useState(false);
   const share = useFileShare();
 
   const abgehakt = useMemo(() => {
@@ -169,6 +171,16 @@ export function ShoppingPage({ montag }: { montag: string }) {
           <button type="button" class="btn icon-btn" aria-label="Wochenplan öffnen" onClick={() => navigate(`/wochenplan/${montag}`)}>
             <IconCalendar />
           </button>
+          <button
+            type="button"
+            class="btn icon-btn"
+            aria-label="In Erinnerungen übernehmen"
+            onClick={() => setErinnerungen(true)}
+            disabled={gesamt === 0}
+            data-testid="shopping-reminders"
+          >
+            <IconChecklist />
+          </button>
           <button type="button" class="btn icon-btn" aria-label="Einkaufsliste als PDF" onClick={pdf} disabled={share.busy || gesamt === 0} data-testid="shopping-pdf">
             <IconDoc />
           </button>
@@ -212,7 +224,9 @@ export function ShoppingPage({ montag }: { montag: string }) {
             <strong>Lagerbestand {lagerAn ? 'wird abgezogen' : 'wird nicht berücksichtigt'}</strong>
             <span class="small">
               {lagerAn
-                ? `${gedeckt.length} ${gedeckt.length === 1 ? 'Position ist' : 'Positionen sind'} bereits vorrätig` +
+                ? (gedeckt.length === 0
+                    ? 'Vorhandene Bestände werden abgezogen'
+                    : `${gedeckt.length} ${gedeckt.length === 1 ? 'Position ist' : 'Positionen sind'} bereits vorrätig`) +
                   (data.anzahlGekocht ? `, ${data.anzahlGekocht} bereits gekochte${data.anzahlGekocht === 1 ? 's Gericht' : ' Gerichte'} nicht mehr enthalten.` : '.')
                 : 'Die Liste zeigt den vollen Bedarf der Woche.'}
             </span>
@@ -373,6 +387,13 @@ export function ShoppingPage({ montag }: { montag: string }) {
               eingelagert: [...new Set([...(s.eingelagert ?? []), ...keys])],
             }));
           }}
+        />
+      )}
+      {erinnerungen && (
+        <RemindersSheet
+          zeilen={einkaufAlsZeilen(gruppen, abgehakt, status.zusatzpositionen)}
+          titel={`Einkaufsliste ${formatWoche(montag, settings.wochentage)}`}
+          onClose={() => setErinnerungen(false)}
         />
       )}
       {share.sheet}

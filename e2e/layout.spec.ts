@@ -67,3 +67,22 @@ test('iPhone: Zutatenname im Rezept-Editor ist breit genug', async ({ page }, in
   const box = await page.getByTestId('ing-name-0').boundingBox();
   expect(box!.width).toBeGreaterThan(220);
 });
+
+test('iPhone: Lager-Dialoge – Zugang und Buchen sind nicht verdeckt', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone-webkit', 'nur iPhone');
+  await page.goto('./#/lager');
+  await page.getByTestId('stock-add').click();
+  await page.getByTestId('stock-booking').getByRole('searchbox').fill('Zitronen');
+  await page.getByTestId('lm-option').first().click();
+  await page.getByTestId('booking-amount').fill('3');
+  await page.waitForTimeout(500);
+  expect(await istAntippbar(page.getByTestId('stock-booking-save'))).toBe(true);
+  await page.getByTestId('stock-booking-save').click();
+  await page.getByTestId('stock-item').first().click();
+  await page.waitForTimeout(500);
+  expect(await istAntippbar(page.getByTestId('stock-detail').getByRole('button', { name: 'Zugang' }))).toBe(true);
+  // Sheet endet oberhalb der Tab-Leiste
+  const sheet = await page.locator('.sheet').boundingBox();
+  const tabbar = await page.locator('.tabbar').boundingBox();
+  expect(sheet!.y + sheet!.height).toBeLessThanOrEqual(tabbar!.y + 0.5);
+});

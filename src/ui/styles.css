@@ -1763,3 +1763,35 @@ body:has(.overlay) .toast-host {
   bottom: auto;
   top: calc(var(--safe-top) + var(--space-3));
 }
+
+/* Solange die Tab-Leiste sichtbar ist (iPhone, iPad hoch), enden Sheets direkt über ihr –
+   so kann die Leiste die Schaltflächen am unteren Rand des Sheets nie verdecken. */
+body:has(.tabbar) .overlay:not(.dialog-overlay) {
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom));
+}
+body:has(.tabbar) .overlay:not(.dialog-overlay) .sheet {
+  padding-bottom: 0;
+}
+@media (min-width: 1024px) and (orientation: landscape) {
+  body:has(.tabbar) .overlay:not(.dialog-overlay) {
+    bottom: 0;
+  }
+}
+.reminders-preview {
+  font: inherit;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  background: var(--card-2);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-4);
+  max-height: 9.5em;
+  overflow-y: auto;
+}
+.steps-plain {
+  margin: 0 0 var(--space-4);
+  padding-left: 1.3em;
+}
+.steps-plain li + li {
+  margin-top: var(--space-1);
+}
