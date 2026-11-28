@@ -17,6 +17,10 @@ export interface EinkaufsPosition {
   anzeigeEinheit: string;
   /** Titel der Rezepte, in denen das Lebensmittel vorkommt */
   rezepte: string[];
+  /** Nur nach Lager-Verrechnung: ursprünglicher Bedarf in Basiseinheit */
+  bedarfBasis?: number;
+  /** Nur nach Lager-Verrechnung: aus dem Lager gedeckter Anteil in Basiseinheit */
+  lagerBasis?: number;
 }
 
 export interface EinkaufsKategorie {
@@ -80,8 +84,8 @@ function applyAnzeige(p: EinkaufsPosition): void {
 }
 
 /**
- * Hook für die spätere Lagerverwaltung: Bedarf − Lagerbestand.
- * Positionen, deren Bedarf vollständig gedeckt ist, entfallen. Ohne Bestand (Standard) bleibt alles gleich.
+ * Bedarf − Lagerbestand (kompakte Variante ohne Lager-Details, siehe auch `verrechneLager`).
+ * Positionen, deren Bedarf vollständig gedeckt ist, entfallen. Ohne Bestand bleibt alles gleich.
  */
 export function bedarfAbzueglichBestand(
   bedarf: readonly EinkaufsPosition[],

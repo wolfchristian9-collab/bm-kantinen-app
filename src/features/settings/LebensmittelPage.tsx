@@ -63,7 +63,7 @@ export function LebensmittelPage() {
         <EmptyState
           icon={<IconBox />}
           title="Keine Lebensmittel"
-          text="Lebensmittel sind die Grundlage für Zutaten, Einkaufsliste und später die Lagerverwaltung."
+          text="Lebensmittel sind die Grundlage für Zutaten, Einkaufsliste und Lagerverwaltung."
           action={
             <button type="button" class="btn btn-primary" onClick={() => setEdit({})}>
               <IconPlus /> Lebensmittel anlegen

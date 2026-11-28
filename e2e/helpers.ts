@@ -42,7 +42,7 @@ export async function clickAndDownload(page: Page, click: () => Promise<void>): 
   return { name: download.suggestedFilename(), bytes: await downloadBytes(download) };
 }
 
-export async function gotoTab(page: Page, tab: 'rezepte' | 'wochenplan' | 'einkauf' | 'einstellungen') {
+export async function gotoTab(page: Page, tab: 'rezepte' | 'wochenplan' | 'einkauf' | 'lager' | 'einstellungen') {
   // Tab-Leiste (iPhone/iPad hoch) bzw. Seitenleiste (iPad quer)
   const link = page.locator(`[data-testid="tab-${tab}"]:visible`).first();
   await link.click();

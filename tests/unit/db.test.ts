@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import Dexie from 'dexie';
-import { KantineDB, SCHEMA_V1, CURRENT_SCHEMA_VERSION } from '../../src/data/db';
+import { KantineDB, SCHEMA_V1, SCHEMA_V2, CURRENT_SCHEMA_VERSION } from '../../src/data/db';
 import { createRepositories } from '../../src/data';
 import { seedIfNeeded } from '../../src/data/seed';
 
@@ -69,6 +69,56 @@ describe('DB-Migrationen', () => {
     const lmId = rez!.zutaten[0]!.lebensmittelId;
     await r.lager.buchen({ id: 'b', lebensmittelId: lmId, typ: 'einkauf', menge: 2, einheit: 'kg', datum: '2026-11-28' });
     expect((await r.lager.bestand()).get(`${lmId}|masse`)).toBe(2000);
+    db.close();
+  });
+
+  it('migriert Schema v2 → v3 (Kochprotokoll, Favoriten-Feld) ohne Datenverlust', async () => {
+    const name = freshName();
+    const v2 = new Dexie(name);
+    v2.version(1).stores(SCHEMA_V1);
+    v2.version(2).stores(SCHEMA_V2);
+    await v2.open();
+    await v2.table('rezepte').put({
+      id: 'r1', titel: 'Alt', kategorie: 'Suppe', tags: [], basisPortionen: 4, zutaten: [], schritte: [], erstelltAm: 'x', geaendertAm: 'x',
+    });
+    await v2.table('lagerbewegungen').put({ id: 'b1', lebensmittelId: 'l1', typ: 'einkauf', menge: 5, einheit: 'kg', datum: '2026-11-28' });
+    v2.close();
+
+    const db = new KantineDB(name);
+    await db.open();
+    expect(db.verno).toBe(3);
+    expect((await db.rezepte.get('r1'))?.favorit).toBe(false);
+    expect(await db.lagerbewegungen.count()).toBe(1);
+    expect(db.tables.map((t) => t.name)).toContain('kochprotokoll');
+    db.close();
+  });
+
+  it('„Gekocht“ protokolliert, bucht Lagerverbrauch ab und ist rückgängig zu machen', async () => {
+    const db = new KantineDB(freshName());
+    const r = createRepositories(db);
+    await seedIfNeeded(r);
+    const suppe = (await r.rezepte.list()).find((x) => x.titel === 'Kartoffelsuppe')!;
+    const kart = suppe.zutaten.find((z) => z.einheit === 'kg')!; // 1,5 kg Kartoffeln für 8 Personen
+    await r.lager.buchen({ id: 'z', lebensmittelId: kart.lebensmittelId, typ: 'einkauf', menge: 10, einheit: 'kg', datum: '2026-11-28' });
+
+    const { eintrag, abgebucht } = await r.kochen.gekocht({ rezeptId: suppe.id, personen: 16, datum: '2026-11-28', wochenplanEintragId: 'e1' });
+    expect(abgebucht).toBe(1);
+    expect((await r.lager.bestand()).get(`${kart.lebensmittelId}|masse`)).toBe(7000);
+    // gleicher Wochenplan-Eintrag wird nicht doppelt gebucht
+    const nochmal = await r.kochen.gekocht({ rezeptId: suppe.id, personen: 16, datum: '2026-11-28', wochenplanEintragId: 'e1' });
+    expect(nochmal.eintrag.id).toBe(eintrag.id);
+    expect(await r.kochen.list()).toHaveLength(1);
+
+    await r.kochen.rueckgaengig(eintrag.id);
+    expect(await r.kochen.list()).toHaveLength(0);
+    expect((await r.lager.bestand()).get(`${kart.lebensmittelId}|masse`)).toBe(10000);
+
+    // Favorit setzen; Löschen des Rezepts entfernt seine Statistik
+    await r.rezepte.setFavorit(suppe.id, true);
+    expect((await r.rezepte.get(suppe.id))?.favorit).toBe(true);
+    await r.kochen.gekocht({ rezeptId: suppe.id, personen: 8, datum: '2026-11-28' });
+    await r.rezepte.delete(suppe.id);
+    expect(await r.kochen.list()).toHaveLength(0);
     db.close();
   });
 });

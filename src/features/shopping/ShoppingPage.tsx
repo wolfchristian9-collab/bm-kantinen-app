@@ -1,34 +1,77 @@
 import { useMemo, useState } from 'preact/hooks';
 import { repos } from '../../data';
-import { formatWoche } from '../../domain/dates';
+import { formatWoche, toISODate } from '../../domain/dates';
 import { uuid } from '../../domain/ids';
-import { aggregateEinkauf, bedarfAbzueglichBestand, formatPosition, groupByKategorie, type EinkaufsKategorie } from '../../domain/shopping';
-import { LEBENSMITTEL_KATEGORIEN, type Einkaufsstatus } from '../../domain/types';
-import { EmptyState, Page, Spinner, Toggle } from '../../ui/components';
-import { confirmDialog } from '../../ui/dialogs';
+import { berechneBestand, bestandAbzueglich, buchungsEinheit, formatBasis, verrechneLager } from '../../domain/inventory';
+import {
+  aggregateEinkauf,
+  formatPosition,
+  groupByKategorie,
+  type EinkaufsKategorie,
+  type EinkaufsPosition,
+} from '../../domain/shopping';
+import { LEBENSMITTEL_KATEGORIEN, type Einheit, type Einkaufsstatus, type Lagerbewegung } from '../../domain/types';
+import { DecimalInput, EmptyState, Page, Sheet, Spinner, Toggle } from '../../ui/components';
+import { confirmDialog, toast } from '../../ui/dialogs';
 import { useQuery } from '../../ui/hooks';
-import { IconCalendar, IconCart, IconCheck, IconDoc, IconPlus, IconTrash } from '../../ui/icons';
+import { IconBox, IconCalendar, IconCart, IconCheck, IconDoc, IconPlus, IconTrash } from '../../ui/icons';
 import { navigate } from '../../router';
 import { useFileShare } from '../../ui/share';
 import { WeekNav } from '../weekplan/WeekNav';
 
-/** Lädt alles, was für die Einkaufsliste einer Woche nötig ist (auch für den PDF-Export). */
+/**
+ * Lädt alles, was für die Einkaufsliste einer Woche nötig ist (auch für den PDF-Export).
+ *
+ * Mit Lager:
+ * - bereits als gekocht gebuchte Einträge fehlen im Bedarf (ihr Verbrauch ist schon abgebucht),
+ * - Einträge früherer Wochen, die ab heute noch gekocht werden, reservieren ihren Anteil am Bestand,
+ * - der verbleibende Bestand wird vom Bedarf dieser Woche abgezogen.
+ */
 export async function ladeEinkaufsliste(montag: string) {
   const r = repos();
-  const [settings, plan, rezepte, lebensmittel] = await Promise.all([
+  const [settings, plan, rezepte, lebensmittel, plaene, protokoll, bewegungen] = await Promise.all([
     r.einstellungen.get(),
     r.wochenplaene.getByStartdatum(montag),
     r.rezepte.list(),
     r.lebensmittel.list(),
+    r.wochenplaene.list(),
+    r.kochen.list(),
+    r.lager.listBewegungen(),
   ]);
-  const bedarf = plan
-    ? aggregateEinkauf(plan, new Map(rezepte.map((x) => [x.id, x])), new Map(lebensmittel.map((x) => [x.id, x])))
-    : [];
-  // Hook für die Lagerverwaltung: vorerst Lagerbestand = 0 (leere Map)
-  const positionen = bedarfAbzueglichBestand(bedarf);
+  const rezeptMap = new Map(rezepte.map((x) => [x.id, x]));
+  const lmMap = new Map(lebensmittel.map((x) => [x.id, x]));
+  const gekocht = new Set(protokoll.flatMap((k) => (k.wochenplanEintragId ? [k.wochenplanEintragId] : [])));
+  const lagerAn = settings.lagerBeruecksichtigen !== false;
+
+  const eintraege = plan?.eintraege ?? [];
+  const offeneEintraege = lagerAn ? eintraege.filter((e) => !gekocht.has(e.id)) : eintraege;
+  const bedarf = aggregateEinkauf({ eintraege: offeneEintraege }, rezeptMap, lmMap);
+
+  let positionen: EinkaufsPosition[] = bedarf;
+  let gedeckt: EinkaufsPosition[] = [];
+  if (lagerAn) {
+    const heute = toISODate(new Date());
+    const frueher = plaene
+      .filter((p) => p.startdatum < montag)
+      .flatMap((p) => p.eintraege)
+      .filter((e) => e.datum >= heute && !gekocht.has(e.id));
+    const verfuegbar = bestandAbzueglich(berechneBestand(bewegungen), aggregateEinkauf({ eintraege: frueher }, rezeptMap, lmMap));
+    const v = verrechneLager(bedarf, verfuegbar);
+    positionen = v.offen;
+    gedeckt = v.gedeckt;
+  }
   const gruppen: EinkaufsKategorie[] = groupByKategorie(positionen, LEBENSMITTEL_KATEGORIEN);
   const status: Einkaufsstatus = plan ? await r.einkaufsstatus.get(plan.id) : { wochenplanId: '', abgehakt: [], zusatzpositionen: [] };
-  return { settings, plan, gruppen, status, anzahlPositionen: positionen.length };
+  return {
+    settings,
+    plan,
+    gruppen,
+    gedeckt: groupByKategorie(gedeckt, LEBENSMITTEL_KATEGORIEN).flatMap((g) => g.positionen),
+    status,
+    lagerAn,
+    anzahlGekocht: eintraege.length - offeneEintraege.length,
+    anzahlPositionen: positionen.length,
+  };
 }
 
 function loadHide(): boolean {
@@ -43,17 +86,19 @@ export function ShoppingPage({ montag }: { montag: string }) {
   const { data, loading } = useQuery(
     () => ladeEinkaufsliste(montag),
     [montag],
-    ['wochenplaene', 'rezepte', 'lebensmittel', 'einkaufsstatus', 'einstellungen'],
+    ['wochenplaene', 'rezepte', 'lebensmittel', 'einkaufsstatus', 'einstellungen', 'lagerbewegungen', 'kochprotokoll'],
   );
   const [neu, setNeu] = useState('');
   const [hide, setHide] = useState(loadHide);
+  const [einlagern, setEinlagern] = useState<EinkaufsPosition[] | null>(null);
   const share = useFileShare();
 
   const abgehakt = useMemo(() => new Set(data?.status.abgehakt ?? []), [data]);
 
   if (loading && !data) return <Page title="Einkauf"><Spinner /></Page>;
   if (!data) return <Page title="Einkauf"><p>Fehler beim Laden.</p></Page>;
-  const { settings, plan, gruppen, status } = data;
+  const { settings, plan, gruppen, status, gedeckt, lagerAn } = data;
+  const abgehaktePositionen = gruppen.flatMap((g) => g.positionen).filter((p) => abgehakt.has(p.key));
 
   const saveStatus = async (fn: (s: Einkaufsstatus) => Einkaufsstatus) => {
     const p = plan ?? (await repos().wochenplaene.getOrCreate(montag));
@@ -119,7 +164,11 @@ export function ShoppingPage({ montag }: { montag: string }) {
         <EmptyState
           icon={<IconCart />}
           title="Nichts einzukaufen"
-          text="Für diese Woche sind noch keine Gerichte geplant. Die Einkaufsliste entsteht automatisch aus dem Wochenplan."
+          text={
+            (plan?.eintraege.length ?? 0) > 0
+              ? 'Alle geplanten Gerichte dieser Woche sind bereits gekocht oder vollständig durch das Lager gedeckt.'
+              : 'Für diese Woche sind noch keine Gerichte geplant. Die Einkaufsliste entsteht automatisch aus dem Wochenplan.'
+          }
           action={
             <button type="button" class="btn btn-primary btn-lg" onClick={() => navigate(`/wochenplan/${montag}`)}>
               <IconCalendar /> Zum Wochenplan
@@ -137,6 +186,26 @@ export function ShoppingPage({ montag }: { montag: string }) {
             <span class="small muted">Erledigte ausblenden</span>
             <Toggle checked={hide} onChange={setHideP} label="Erledigte ausblenden" />
           </span>
+        </div>
+      )}
+
+      {(gesamt > 0 || gedeckt.length > 0 || data.anzahlGekocht > 0) && (
+        <div class="banner info" data-testid="stock-banner">
+          <IconBox />
+          <div class="banner-body">
+            <strong>Lagerbestand {lagerAn ? 'wird abgezogen' : 'wird nicht berücksichtigt'}</strong>
+            <span class="small">
+              {lagerAn
+                ? `${gedeckt.length} ${gedeckt.length === 1 ? 'Position ist' : 'Positionen sind'} vollständig aus dem Lager gedeckt` +
+                  (data.anzahlGekocht ? `, ${data.anzahlGekocht} bereits gekochte${data.anzahlGekocht === 1 ? 's Gericht' : ' Gerichte'} nicht mehr enthalten.` : '.')
+                : 'Die Liste zeigt den vollen Bedarf der Woche.'}
+            </span>
+          </div>
+          <Toggle
+            checked={lagerAn}
+            label="Lagerbestand berücksichtigen"
+            onChange={(v) => void repos().einstellungen.update({ lagerBeruecksichtigen: v })}
+          />
         </div>
       )}
 
@@ -166,8 +235,13 @@ export function ShoppingPage({ montag }: { montag: string }) {
                           {p.rezepte.join(', ')}
                         </span>
                       </span>
-                      <span class="qty" data-testid="shopping-qty">
-                        {formatPosition(p)}
+                      <span class="qty">
+                        <span data-testid="shopping-qty">{formatPosition(p)}</span>
+                        {p.lagerBasis ? (
+                          <span class="qty-sub" data-testid="shopping-stock-note">
+                            {formatBasis(p.lagerBasis, p.dimension)} aus Lager
+                          </span>
+                        ) : null}
                       </span>
                     </button>
                   </li>
@@ -236,12 +310,102 @@ export function ShoppingPage({ montag }: { montag: string }) {
         </section>
       )}
 
+      {gedeckt.length > 0 && (
+        <section class="section">
+          <h2 class="section-title">Aus dem Lager gedeckt</h2>
+          <ul class="list" data-testid="covered-list">
+            {gedeckt.map((p) => (
+              <li key={p.key} class="row" data-testid="covered-item">
+                <IconBox width={20} height={20} style={{ color: 'var(--tint)', flexShrink: 0 }} />
+                <span class="row-main">
+                  <span class="row-title">{p.name}</span>
+                  <span class="row-sub" style={{ display: 'block' }}>
+                    {p.rezepte.join(', ')}
+                  </span>
+                </span>
+                <span class="qty muted">{formatPosition(p)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {abgehaktePositionen.length > 0 && (
+        <button type="button" class="btn btn-primary btn-block mb-4" onClick={() => setEinlagern(abgehaktePositionen)} data-testid="store-checked">
+          <IconBox /> Abgehakte einlagern ({abgehaktePositionen.length})
+        </button>
+      )}
       {erledigt > 0 && (
         <button type="button" class="btn btn-block" onClick={() => void zuruecksetzen()}>
           Alle Häkchen zurücksetzen
         </button>
       )}
+      {einlagern && (
+        <EinlagernSheet
+          positionen={einlagern}
+          onClose={() => setEinlagern(null)}
+          onDone={(keys) => {
+            setEinlagern(null);
+            void saveStatus((s) => ({ ...s, abgehakt: s.abgehakt.filter((k) => !keys.includes(k)) }));
+          }}
+        />
+      )}
       {share.sheet}
     </Page>
+  );
+}
+
+/** Abgehakte (eingekaufte) Positionen als Zugang ins Lager buchen; Mengen sind änderbar. */
+function EinlagernSheet(props: { positionen: EinkaufsPosition[]; onClose: () => void; onDone: (keys: string[]) => void }) {
+  const [mengen, setMengen] = useState<Record<string, number | undefined>>(() =>
+    Object.fromEntries(props.positionen.map((p) => [p.key, p.anzeigeMenge])),
+  );
+  const [aktiv, setAktiv] = useState<Record<string, boolean>>(() => Object.fromEntries(props.positionen.map((p) => [p.key, true])));
+  const auswahl = props.positionen.filter((p) => aktiv[p.key] && (mengen[p.key] ?? 0) > 0);
+
+  const buchen = async () => {
+    const datum = new Date().toISOString();
+    const list: Lagerbewegung[] = auswahl.map((p) => ({
+      id: uuid(),
+      lebensmittelId: p.lebensmittelId,
+      typ: 'einkauf',
+      menge: mengen[p.key] ?? 0,
+      einheit: (p.anzeigeEinheit || buchungsEinheit(p.dimension)) as Einheit,
+      datum,
+      notiz: 'Einkaufsliste',
+    }));
+    await repos().lager.buchenMehrere(list);
+    toast(`${list.length} ${list.length === 1 ? 'Position' : 'Positionen'} eingelagert`);
+    props.onDone(auswahl.map((p) => p.key));
+  };
+
+  return (
+    <Sheet
+      title="Ins Lager buchen"
+      onClose={props.onClose}
+      testId="store-sheet"
+      footer={
+        <button type="button" class="btn btn-primary btn-block" disabled={auswahl.length === 0} onClick={() => void buchen()} data-testid="store-confirm">
+          {auswahl.length} {auswahl.length === 1 ? 'Position' : 'Positionen'} einlagern
+        </button>
+      }
+    >
+      <p class="small muted mb-4">Gekaufte Mengen prüfen und bei Bedarf anpassen. Eingelagerte Ware wird von der Einkaufsliste abgezogen.</p>
+      <ul class="list">
+        {props.positionen.map((p) => (
+          <li key={p.key} class="row">
+            <Toggle checked={!!aktiv[p.key]} label={`${p.name} einlagern`} onChange={(v) => setAktiv({ ...aktiv, [p.key]: v })} />
+            <span class="row-main row-title">{p.name}</span>
+            <DecimalInput
+              class="qty-input"
+              value={mengen[p.key]}
+              label={`Menge ${p.name}`}
+              onChange={(v) => setMengen({ ...mengen, [p.key]: v })}
+            />
+            <span class="muted" style={{ minWidth: '2.5em' }}>{p.anzeigeEinheit}</span>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
   );
 }

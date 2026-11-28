@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie';
 import type {
   Einkaufsstatus,
   Einstellungen,
+  Kochprotokoll,
   Lagerbewegung,
   Lebensmittel,
   Rezept,
@@ -28,6 +29,8 @@ export const DB_NAME = 'bm-kantine';
  * Version 1: Stammdaten, Rezepte, Fotos, Wochenpläne, Einstellungen, Einkaufsstatus.
  * Version 2: Tabelle `lagerbewegungen` (Buchungsjournal, noch ohne UI);
  *            Migration: Rezepte erhalten garantiert ein `tags`-Array, Lebensmittel-Namen werden getrimmt.
+ * Version 3: Lagerverwaltung und Statistik – Tabelle `kochprotokoll`, Index `bezugKochId` an
+ *            `lagerbewegungen`; Rezepte erhalten das Feld `favorit` (Migration: false).
  */
 export const SCHEMA_V1 = {
   lebensmittel: 'id, name, kategorie',
@@ -43,7 +46,13 @@ export const SCHEMA_V2 = {
   lagerbewegungen: 'id, lebensmittelId, typ, datum',
 } as const;
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const SCHEMA_V3 = {
+  ...SCHEMA_V2,
+  lagerbewegungen: 'id, lebensmittelId, typ, datum, bezugKochId',
+  kochprotokoll: 'id, rezeptId, datum, wochenplanEintragId',
+} as const;
+
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export class KantineDB extends Dexie {
   lebensmittel!: Table<Lebensmittel, string>;
@@ -53,6 +62,7 @@ export class KantineDB extends Dexie {
   einstellungen!: Table<Einstellungen, string>;
   einkaufsstatus!: Table<Einkaufsstatus, string>;
   lagerbewegungen!: Table<Lagerbewegung, string>;
+  kochprotokoll!: Table<Kochprotokoll, string>;
 
   constructor(name: string = DB_NAME, options?: ConstructorParameters<typeof Dexie>[1]) {
     super(name, options);
@@ -71,6 +81,16 @@ export class KantineDB extends Dexie {
           .toCollection()
           .modify((l: Lebensmittel) => {
             l.name = l.name.trim();
+          });
+      });
+    this.version(3)
+      .stores(SCHEMA_V3)
+      .upgrade(async (tx) => {
+        await tx
+          .table('rezepte')
+          .toCollection()
+          .modify((r: Partial<Rezept>) => {
+            if (typeof r.favorit !== 'boolean') r.favorit = false;
           });
       });
   }

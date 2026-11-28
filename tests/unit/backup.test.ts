@@ -40,11 +40,16 @@ describe('Backup', () => {
     const plan = await r1.wochenplaene.getOrCreate('2026-11-23');
     await r1.wochenplaene.save({ ...plan, eintraege: [{ id: 'e1', datum: '2026-11-23', mahlzeitSlot: 'mittagessen', rezeptId: rez!.id, personen: 120, sortierung: 0 }] });
     await r1.einkaufsstatus.save({ wochenplanId: plan.id, abgehakt: ['x|masse'], zusatzpositionen: [{ id: 'z', text: 'Servietten', erledigt: false }] });
+    await r1.rezepte.setFavorit(rez!.id, true);
+    await r1.lager.buchen({ id: 'l1', lebensmittelId: rez!.zutaten[0]!.lebensmittelId, typ: 'einkauf', menge: 50, einheit: 'kg', datum: '2026-11-28' });
+    await r1.kochen.gekocht({ rezeptId: rez!.id, personen: 120, datum: '2026-11-23', wochenplanEintragId: 'e1' });
 
     const json = await r1.backup.exportieren();
     const vorschau = r1.backup.vorschau(json);
     expect(vorschau.anzahl.rezepte).toBe(4);
     expect(vorschau.anzahl.fotos).toBe(1);
+    expect(vorschau.anzahl.kochprotokoll).toBe(1);
+    expect(vorschau.anzahl.lagerbewegungen).toBeGreaterThanOrEqual(2);
 
     const r2 = createRepositories(newDb());
     await seedIfNeeded(r2); // andere Demo-Daten mit anderen IDs
@@ -58,6 +63,9 @@ describe('Backup', () => {
     expect((await r2.wochenplaene.getByStartdatum('2026-11-23'))?.eintraege[0]?.personen).toBe(120);
     expect((await r2.einkaufsstatus.get(plan.id)).zusatzpositionen[0]?.text).toBe('Servietten');
     expect((await r2.einstellungen.get()).demoDatenAngelegt).toBe(true);
+    expect((await r2.rezepte.get(rez!.id))?.favorit).toBe(true);
+    expect(await r2.kochen.list()).toHaveLength(1);
+    expect(await r2.lager.bestand()).toEqual(await r1.lager.bestand());
     // Export der importierten Daten ist inhaltlich identisch
     const again = JSON.parse(await r2.backup.exportieren());
     const orig = JSON.parse(json);

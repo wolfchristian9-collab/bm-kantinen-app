@@ -82,7 +82,7 @@ export function SettingsPage() {
             <span class="small">
               {ueberfaellig
                 ? `Bitte regelmäßig sichern (spätestens alle ${BACKUP_ERINNERUNG_TAGE} Tage). Alle Daten liegen nur auf diesem Gerät.`
-                : 'Die Sicherung enthält alle Rezepte, Fotos, Wochenpläne und Einstellungen.'}
+                : 'Die Sicherung enthält alle Rezepte, Fotos, Wochenpläne, Lagerbestände, Kochprotokoll und Einstellungen.'}
             </span>
           </div>
         </div>
@@ -281,7 +281,7 @@ function ImportSheet(props: { datei: { json: string; name: string; vorschau: Bac
     if (modus === 'ersetzen') {
       const ok = await confirmDialog({
         title: 'Alle Daten ersetzen?',
-        message: 'Alle Rezepte, Fotos, Wochenpläne und Einstellungen auf diesem Gerät werden durch die Sicherung ersetzt.',
+        message: 'Alle Rezepte, Fotos, Wochenpläne, Lagerbestände und Einstellungen auf diesem Gerät werden durch die Sicherung ersetzt.',
         confirmLabel: 'Ersetzen',
         destructive: true,
       });
@@ -339,6 +339,14 @@ function ImportSheet(props: { datei: { json: string; name: string; vorschau: Bac
         <li class="row">
           <span class="row-main">Wochenpläne</span>
           <span class="row-value">{v.anzahl.wochenplaene}</span>
+        </li>
+        <li class="row">
+          <span class="row-main">Lagerbuchungen</span>
+          <span class="row-value">{v.anzahl.lagerbewegungen}</span>
+        </li>
+        <li class="row">
+          <span class="row-main">Kochprotokoll</span>
+          <span class="row-value">{v.anzahl.kochprotokoll}</span>
         </li>
       </ul>
       <div class="field">

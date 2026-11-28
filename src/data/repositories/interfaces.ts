@@ -4,6 +4,7 @@ import type {
   Foto,
   ID,
   ISODate,
+  Kochprotokoll,
   Lagerbewegung,
   Lebensmittel,
   Rezept,
@@ -23,7 +24,8 @@ export type DataTopic =
   | 'wochenplaene'
   | 'einstellungen'
   | 'einkaufsstatus'
-  | 'lagerbewegungen';
+  | 'lagerbewegungen'
+  | 'kochprotokoll';
 
 export interface ChangeNotifier {
   /** Registriert einen Listener für Datenänderungen. Gibt eine Abmeldefunktion zurück. */
@@ -44,9 +46,10 @@ export interface RezeptRepository {
   list(): Promise<Rezept[]>;
   get(id: ID): Promise<Rezept | undefined>;
   save(rezept: Rezept): Promise<void>;
-  /** Löscht Rezept, zugehöriges Foto und entfernt Wochenplan-Einträge. */
+  /** Löscht Rezept, zugehöriges Foto, Kochprotokoll und entfernt Wochenplan-Einträge. */
   delete(id: ID): Promise<void>;
   duplicate(id: ID): Promise<Rezept>;
+  setFavorit(id: ID, favorit: boolean): Promise<void>;
   /** Anzahl der Wochenplan-Einträge, die das Rezept verwenden. */
   usageCount(id: ID): Promise<number>;
 }
@@ -76,13 +79,29 @@ export interface EinkaufsstatusRepository {
   save(status: Einkaufsstatus): Promise<void>;
 }
 
-/** Vorbereitet für die Lagerverwaltung – noch ohne UI. */
+/** Lagerverwaltung: Buchungsjournal, Bestand wird immer aus den Bewegungen berechnet. */
 export interface LagerRepository {
   listBewegungen(lebensmittelId?: ID): Promise<Lagerbewegung[]>;
   buchen(bewegung: Lagerbewegung): Promise<void>;
+  buchenMehrere(bewegungen: readonly Lagerbewegung[]): Promise<void>;
   loeschen(id: ID): Promise<void>;
   /** Aktueller Bestand (Summe der Bewegungen) je Lebensmittel und Einheiten-Dimension. */
   bestand(): Promise<Lagerbestand>;
+}
+
+export interface GekochtErgebnis {
+  eintrag: Kochprotokoll;
+  /** Anzahl der Lebensmittel, deren Bestand reduziert wurde */
+  abgebucht: number;
+}
+
+/** Kochprotokoll: „Gekocht“ bucht den Verbrauch aus dem Lager und zählt für die Statistik. */
+export interface KochRepository {
+  list(): Promise<Kochprotokoll[]>;
+  /** Protokolliert das Kochen und bucht die (skalierten) Zutaten aus dem Lager ab, soweit vorhanden. */
+  gekocht(opts: { rezeptId: ID; personen: number; datum: ISODate; wochenplanEintragId?: ID }): Promise<GekochtErgebnis>;
+  /** Macht „Gekocht“ rückgängig, inkl. der zugehörigen Verbrauchsbuchungen. */
+  rueckgaengig(kochId: ID): Promise<void>;
 }
 
 export type ImportModus = 'ersetzen' | 'zusammenfuehren';
@@ -96,6 +115,7 @@ export interface BackupVorschau {
     fotos: number;
     wochenplaene: number;
     lagerbewegungen: number;
+    kochprotokoll: number;
   };
 }
 
@@ -115,6 +135,7 @@ export interface Repositories {
   einstellungen: EinstellungenRepository;
   einkaufsstatus: EinkaufsstatusRepository;
   lager: LagerRepository;
+  kochen: KochRepository;
   backup: BackupService;
   changes: ChangeNotifier;
 }

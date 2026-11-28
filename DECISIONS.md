@@ -118,3 +118,20 @@ TypeScript ist auf 6.0.x gesetzt, weil `typescript-eslint` TypeScript 7 noch nic
 
 - Hintergrund durchgehend weiß, kein automatischer Dunkelmodus mehr (`color-scheme: light`).
 - Hausfarbe CMYK 80/40/0/0, umgerechnet nach RGB **#3399FF**. Verwendet für Kopfzeilen (weiße Schrift), Akzente, Tab-Symbole, App-Icon, Manifest-`theme_color` und die Akzentfarbe der PDFs.
+
+## Lagerverwaltung, Kochprotokoll und Favoriten (Schema-Version 3)
+
+- **Journal statt Zählerstand:** Der Bestand wird immer aus `lagerbewegungen` berechnet (Zugang +, Verbrauch/Entnahme −, Inventur ±). Das bleibt nachvollziehbar und konfliktarm für einen späteren Sync.
+- **Gekocht ist eine bewusste Aktion** (Wochenplan-Eintrag oder Rezept-Detail), keine Automatik nach Datum: Küchen weichen oft vom Plan ab. Jede Buchung erzeugt einen Eintrag im neuen `kochprotokoll` plus Verbrauchsbuchungen mit `bezugKochId`, daher vollständig rückgängig machbar. Ein Wochenplan-Eintrag kann nur einmal gekocht werden.
+- **Verbrauch nie unter 0:** Abgebucht wird höchstens der vorhandene Bestand. Lebensmittel, die gar nicht im Lager geführt werden, bleiben unberührt; so entstehen keine negativen Phantom-Bestände, wenn das Lager nur teilweise gepflegt wird.
+- **Einkaufsliste mit Lager** (Schalter, Standard an):
+  1. bereits gekochte Einträge zählen nicht mehr zum Bedarf (ihr Verbrauch ist schon gebucht),
+  2. noch offene Einträge früherer Wochen ab heute reservieren ihren Anteil am Bestand,
+  3. der Rest wird vom Bedarf der gewählten Woche abgezogen; vollständig gedeckte Positionen erscheinen unter „Aus dem Lager gedeckt“.
+- **Einlagern aus der Einkaufsliste:** abgehakte Positionen werden mit editierbaren Mengen als Zugang gebucht und anschließend automatisch als gedeckt angezeigt.
+- **Statistik:** „gekocht“ zählt nur Einträge im Kochprotokoll. Für die Vorschläge „lange nicht gekocht“ gilt als „zuletzt verwendet“ der letzte Kochtermin **oder** ein vergangener Wochenplan-Termin, damit die Vorschläge auch ohne konsequentes Buchen sinnvoll sind. Bereits für die Zukunft geplante Rezepte werden nicht vorgeschlagen; bei Gleichstand stehen Favoriten vorn.
+- **Migration v2 → v3:** neue Tabelle `kochprotokoll`, Index `bezugKochId` an `lagerbewegungen`, Rezepte erhalten `favorit: false`. Sicherungen enthalten Kochprotokoll und Lagerbewegungen; ältere Sicherungen ohne diese Felder lassen sich weiter importieren.
+
+## Fehlerbehebung: iPad quer, Inhalt rechts abgeschnitten
+
+Ursache: Der Inhaltsbereich neben der Seitenleiste ist ein Flex-Element ohne `min-width: 0`. Bei großer iOS-Systemschrift (Dynamic Type) wurde er so breit wie sein breitester Inhalt (Filterleiste) und ragte rechts aus dem Bildschirm. Behoben mit `min-width: 0` an `.app-main`; ein E2E-Test prüft iPad quer mit normaler und großer Schrift.

@@ -1,7 +1,7 @@
 import type { KantineDB } from '../db';
-import { STANDARD_EINSTELLUNGEN, type Einstellungen, type Rezept, type Wochenplan } from '../../domain/types';
+import { STANDARD_EINSTELLUNGEN, type Einstellungen, type Kochprotokoll, type Rezept, type Wochenplan } from '../../domain/types';
 import { uuid } from '../../domain/ids';
-import { berechneBestand } from '../../domain/inventory';
+import { berechneBestand, verbrauchBuchungen } from '../../domain/inventory';
 import type { ChangeNotifier, DataTopic, Repositories } from './interfaces';
 
 /** Einfacher Ereignisbus: Änderungen werden pro Mikrotask gebündelt gemeldet. */
@@ -70,15 +70,17 @@ export function createDexieRepositories(db: KantineDB, notifier = new Notifier()
         notifier.emit('rezepte');
       },
       async delete(id) {
-        await db.transaction('rw', [db.rezepte, db.fotos, db.wochenplaene], async () => {
+        await db.transaction('rw', [db.rezepte, db.fotos, db.wochenplaene, db.kochprotokoll], async () => {
           const r = await db.rezepte.get(id);
           if (r?.fotoId) await db.fotos.delete(r.fotoId);
           await db.rezepte.delete(id);
+          // Statistik des Rezepts entfällt; bereits gebuchter Lagerverbrauch bleibt (er hat stattgefunden)
+          await db.kochprotokoll.where('rezeptId').equals(id).delete();
           await db.wochenplaene.toCollection().modify((p: Wochenplan) => {
             p.eintraege = p.eintraege.filter((e) => e.rezeptId !== id);
           });
         });
-        notifier.emit('rezepte', 'fotos', 'wochenplaene');
+        notifier.emit('rezepte', 'fotos', 'wochenplaene', 'kochprotokoll');
       },
       async duplicate(id) {
         const orig = await db.rezepte.get(id);
@@ -88,6 +90,7 @@ export function createDexieRepositories(db: KantineDB, notifier = new Notifier()
           ...orig,
           id: uuid(),
           titel: `${orig.titel} (Kopie)`,
+          favorit: false,
           zutaten: orig.zutaten.map((z) => ({ ...z })),
           schritte: orig.schritte.map((s) => ({ ...s })),
           tags: [...orig.tags],
@@ -108,6 +111,10 @@ export function createDexieRepositories(db: KantineDB, notifier = new Notifier()
         });
         notifier.emit('rezepte', 'fotos');
         return copy;
+      },
+      async setFavorit(id, favorit) {
+        await db.rezepte.update(id, { favorit, geaendertAm: new Date().toISOString() });
+        notifier.emit('rezepte');
       },
       async usageCount(id) {
         const plans = await db.wochenplaene.toArray();
@@ -202,12 +209,54 @@ export function createDexieRepositories(db: KantineDB, notifier = new Notifier()
         await db.lagerbewegungen.put(b);
         notifier.emit('lagerbewegungen');
       },
+      async buchenMehrere(list) {
+        if (list.length === 0) return;
+        await db.lagerbewegungen.bulkPut([...list]);
+        notifier.emit('lagerbewegungen');
+      },
       async loeschen(id) {
         await db.lagerbewegungen.delete(id);
         notifier.emit('lagerbewegungen');
       },
       async bestand() {
         return berechneBestand(await db.lagerbewegungen.toArray());
+      },
+    },
+
+    kochen: {
+      list: () => db.kochprotokoll.toArray(),
+      async gekocht({ rezeptId, personen, datum, wochenplanEintragId }) {
+        const result = await db.transaction('rw', [db.rezepte, db.kochprotokoll, db.lagerbewegungen], async () => {
+          const rezept = await db.rezepte.get(rezeptId);
+          if (!rezept) throw new Error('Rezept nicht gefunden');
+          if (wochenplanEintragId) {
+            const vorhanden = await db.kochprotokoll.where('wochenplanEintragId').equals(wochenplanEintragId).first();
+            if (vorhanden) return { eintrag: vorhanden, abgebucht: 0 };
+          }
+          const zeitpunkt = new Date().toISOString();
+          const eintrag: Kochprotokoll = {
+            id: uuid(),
+            rezeptId,
+            datum,
+            zeitpunkt,
+            personen,
+            ...(wochenplanEintragId ? { wochenplanEintragId } : {}),
+          };
+          const bestand = berechneBestand(await db.lagerbewegungen.toArray());
+          const buchungen = verbrauchBuchungen({ rezept, personen, bestand, kochId: eintrag.id, zeitpunkt, wochenplanEintragId, neueId: uuid });
+          await db.kochprotokoll.put(eintrag);
+          if (buchungen.length) await db.lagerbewegungen.bulkPut(buchungen);
+          return { eintrag, abgebucht: buchungen.length };
+        });
+        notifier.emit('kochprotokoll', 'lagerbewegungen');
+        return result;
+      },
+      async rueckgaengig(kochId) {
+        await db.transaction('rw', [db.kochprotokoll, db.lagerbewegungen], async () => {
+          await db.lagerbewegungen.where('bezugKochId').equals(kochId).delete();
+          await db.kochprotokoll.delete(kochId);
+        });
+        notifier.emit('kochprotokoll', 'lagerbewegungen');
       },
     },
   };

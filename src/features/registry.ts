@@ -3,12 +3,12 @@ import { recipesFeature } from './recipes';
 import { weekplanFeature } from './weekplan';
 import { shoppingFeature } from './shopping';
 import { settingsFeature } from './settings';
+import { inventoryFeature } from './inventory';
 
 /**
- * Alle Feature-Module der App. Die spätere Lagerverwaltung wird hier ergänzt:
- *   import { inventoryFeature } from './inventory';
- * und in die Liste eingetragen (Tab-Reihenfolge über `tab.order`, z. B. 40).
+ * Alle Feature-Module der App. Neue Module werden nur hier eingetragen
+ * (Tab-Reihenfolge über `tab.order`).
  */
-export const FEATURES: FeatureModule[] = [recipesFeature, weekplanFeature, shoppingFeature, settingsFeature];
+export const FEATURES: FeatureModule[] = [recipesFeature, weekplanFeature, shoppingFeature, inventoryFeature, settingsFeature];
 
 export const TABS: FeatureTab[] = FEATURES.flatMap((f) => (f.tab ? [f.tab] : [])).sort((a, b) => a.order - b.order);

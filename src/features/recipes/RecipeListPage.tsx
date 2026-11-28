@@ -1,14 +1,17 @@
 import { useMemo, useState } from 'preact/hooks';
 import { repos } from '../../data';
-import type { Rezept } from '../../domain/types';
+import type { ID, Rezept } from '../../domain/types';
+import { langeNichtGekocht, type RezeptStatistik } from '../../domain/statistics';
 import { EmptyState, Page, SearchField, Spinner } from '../../ui/components';
 import { useFotoUrl, useQuery } from '../../ui/hooks';
-import { IconBook, IconChevronRight, IconClock, IconDish, IconGrid, IconList, IconPlus, IconUsers } from '../../ui/icons';
+import { IconBook, IconChevronRight, IconClock, IconDish, IconGrid, IconList, IconPlus, IconStar, IconUsers } from '../../ui/icons';
 import { navigate } from '../../router';
 import { InstallHint } from '../../pwa/pwa';
 import { BackupReminder } from '../settings/BackupReminder';
+import { useRezeptStatistik, VorschlagKarten } from './stats';
 
-type Sortierung = 'titel' | 'geaendert' | 'zeit';
+type Sortierung = 'titel' | 'geaendert' | 'zeit' | 'haeufig' | 'lange';
+const FAVORITEN = '__favoriten__';
 const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
 
 function loadView(): 'grid' | 'list' {
@@ -25,6 +28,9 @@ export function RecipeListPage() {
   const [filter, setFilter] = useState<string | null>(null);
   const [sort, setSort] = useState<Sortierung>('titel');
   const [view, setView] = useState<'grid' | 'list'>(loadView);
+  const { data: statData } = useRezeptStatistik();
+  const stats: ReadonlyMap<ID, RezeptStatistik> = useMemo(() => statData?.stats ?? new Map(), [statData]);
+  const anzahlFavoriten = (rezepte ?? []).filter((r) => r.favorit).length;
 
   const filterOptionen = useMemo(() => {
     const set = new Set<string>();
@@ -38,7 +44,9 @@ export function RecipeListPage() {
   const sichtbar = useMemo(() => {
     const q = suche.trim().toLocaleLowerCase('de');
     const list = (rezepte ?? []).filter((r) => {
-      if (filter && r.kategorie !== filter && !r.tags.includes(filter)) return false;
+      if (filter === FAVORITEN) {
+        if (!r.favorit) return false;
+      } else if (filter && r.kategorie !== filter && !r.tags.includes(filter)) return false;
       if (!q) return true;
       return (
         r.titel.toLocaleLowerCase('de').includes(q) ||
@@ -47,11 +55,21 @@ export function RecipeListPage() {
       );
     });
     return list.sort((a, b) => {
+      if (sort === 'haeufig') {
+        return (stats.get(b.id)?.anzahlGekocht ?? 0) - (stats.get(a.id)?.anzahlGekocht ?? 0) || collator.compare(a.titel, b.titel);
+      }
+      if (sort === 'lange') {
+        const da = stats.get(a.id)?.zuletztVerwendet ?? '';
+        const db = stats.get(b.id)?.zuletztVerwendet ?? '';
+        return da.localeCompare(db) || collator.compare(a.titel, b.titel);
+      }
       if (sort === 'geaendert') return b.geaendertAm.localeCompare(a.geaendertAm);
       if (sort === 'zeit') return (a.zubereitungszeit ?? 9999) - (b.zubereitungszeit ?? 9999) || collator.compare(a.titel, b.titel);
       return collator.compare(a.titel, b.titel);
     });
-  }, [rezepte, suche, filter, sort]);
+  }, [rezepte, suche, filter, sort, stats]);
+
+  const vorschlaege = useMemo(() => (rezepte && statData ? langeNichtGekocht(rezepte, statData.stats, 8) : []), [rezepte, statData]);
 
   const toggleView = () => {
     const v = view === 'grid' ? 'list' : 'grid';
@@ -93,12 +111,23 @@ export function RecipeListPage() {
                 <option value="titel">A–Z</option>
                 <option value="geaendert">Zuletzt geändert</option>
                 <option value="zeit">Zubereitungszeit</option>
+                <option value="haeufig">Am häufigsten gekocht</option>
+                <option value="lange">Lange nicht gekocht</option>
               </select>
             </div>
             {filterOptionen.length > 0 && (
               <div class="chips" role="group" aria-label="Filter nach Kategorie oder Tag">
                 <button type="button" class="chip" aria-pressed={filter === null} onClick={() => setFilter(null)}>
                   Alle
+                </button>
+                <button
+                  type="button"
+                  class="chip"
+                  aria-pressed={filter === FAVORITEN}
+                  onClick={() => setFilter(filter === FAVORITEN ? null : FAVORITEN)}
+                  data-testid="filter-favorites"
+                >
+                  ★ Favoriten{anzahlFavoriten ? ` (${anzahlFavoriten})` : ''}
                 </button>
                 {filterOptionen.map((f) => (
                   <button type="button" class="chip" key={f} aria-pressed={filter === f} onClick={() => setFilter(filter === f ? null : f)}>
@@ -113,6 +142,12 @@ export function RecipeListPage() {
     >
       <InstallHint />
       <BackupReminder />
+      {!suche.trim() && !filter && vorschlaege.length > 0 && (rezepte?.length ?? 0) >= 3 && statData && (
+        <section class="suggest">
+          <h2 class="section-title" style={{ paddingLeft: 0 }}>Lange nicht gekocht – wie wäre es mal wieder mit …</h2>
+          <VorschlagKarten vorschlaege={vorschlaege} heute={statData.heute} />
+        </section>
+      )}
       {loading && !rezepte ? (
         <Spinner />
       ) : (rezepte?.length ?? 0) === 0 ? (
@@ -131,14 +166,14 @@ export function RecipeListPage() {
       ) : view === 'grid' ? (
         <div class="recipe-grid" data-testid="recipe-list">
           {sichtbar.map((r) => (
-            <RecipeCard key={r.id} rezept={r} />
+            <RecipeCard key={r.id} rezept={r} statistik={stats.get(r.id)} />
           ))}
         </div>
       ) : (
         <ul class="list" data-testid="recipe-list">
           {sichtbar.map((r) => (
             <li key={r.id}>
-              <RecipeRow rezept={r} />
+              <RecipeRow rezept={r} statistik={stats.get(r.id)} />
             </li>
           ))}
         </ul>
@@ -158,30 +193,43 @@ export function RecipeThumb(props: { fotoId: string | undefined; class: string; 
   return <img class={props.class} src={url} alt={props.alt} loading="lazy" />;
 }
 
-function meta(r: Rezept): string {
+function meta(r: Rezept, s?: RezeptStatistik): string {
   const parts = [r.kategorie];
   if (r.zubereitungszeit) parts.push(`${r.zubereitungszeit} Min.`);
+  if (s?.anzahlGekocht) parts.push(`${s.anzahlGekocht}× gekocht`);
   return parts.filter(Boolean).join(' · ');
 }
 
-function RecipeCard({ rezept }: { rezept: Rezept }) {
+function RecipeCard({ rezept, statistik }: { rezept: Rezept; statistik?: RezeptStatistik }) {
   return (
     <a class="recipe-card" href={`#/rezepte/${rezept.id}`} data-testid="recipe-card">
+      {rezept.favorit && (
+        <span class="fav-star" aria-label="Favorit" data-testid="fav-badge">
+          <IconStar />
+        </span>
+      )}
       <RecipeThumb fotoId={rezept.fotoId} class="thumb" alt="" />
       <div class="recipe-card-body">
         <div class="recipe-card-title">{rezept.titel}</div>
-        <div class="recipe-card-meta">{meta(rezept)}</div>
+        <div class="recipe-card-meta">{meta(rezept, statistik)}</div>
       </div>
     </a>
   );
 }
 
-function RecipeRow({ rezept }: { rezept: Rezept }) {
+function RecipeRow({ rezept, statistik }: { rezept: Rezept; statistik?: RezeptStatistik }) {
   return (
     <a class="row" href={`#/rezepte/${rezept.id}`} data-testid="recipe-card">
       <RecipeThumb fotoId={rezept.fotoId} class="row-thumb" alt="" />
       <div class="row-main">
-        <div class="row-title">{rezept.titel}</div>
+        <div class="row-title">
+          {rezept.favorit && (
+            <span class="fav-star" aria-label="Favorit">
+              <IconStar width={15} height={15} />{' '}
+            </span>
+          )}
+          {rezept.titel}
+        </div>
         <div class="row-sub flex" style={{ gap: 10 }}>
           <span>{rezept.kategorie}</span>
           {rezept.zubereitungszeit ? (
@@ -192,6 +240,7 @@ function RecipeRow({ rezept }: { rezept: Rezept }) {
           <span class="flex" style={{ gap: 3 }}>
             <IconUsers width={14} height={14} /> {rezept.basisPortionen}
           </span>
+          {statistik?.anzahlGekocht ? <span>{statistik.anzahlGekocht}× gekocht</span> : null}
         </div>
       </div>
       <IconChevronRight class="chevron" />

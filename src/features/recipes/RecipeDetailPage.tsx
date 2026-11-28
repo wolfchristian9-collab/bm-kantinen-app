@@ -6,9 +6,12 @@ import { formatMenge } from '../../domain/units';
 import { EmptyState, Page, Spinner, Stepper } from '../../ui/components';
 import { confirmDialog, toast } from '../../ui/dialogs';
 import { useFotoUrl, useQuery } from '../../ui/hooks';
-import { IconClock, IconCopy, IconDish, IconDoc, IconEdit, IconPlay, IconTrash, IconUsers } from '../../ui/icons';
+import { IconCheckCircle, IconClock, IconCopy, IconDish, IconDoc, IconEdit, IconHistory, IconPlay, IconStar, IconTrash, IconUsers } from '../../ui/icons';
 import { goBack, navigate } from '../../router';
 import { useFileShare } from '../../ui/share';
+import { toISODate } from '../../domain/dates';
+import { alsGekochtBuchen } from '../weekplan/WeekplanPage';
+import { statistikText, useRezeptStatistik } from './stats';
 
 export function useRezeptMitLebensmitteln(id: string) {
   return useQuery(
@@ -31,6 +34,7 @@ export function RecipeDetailPage({ id }: { id: string }) {
   const [personen, setPersonen] = useState<number | null>(null);
   const fotoUrl = useFotoUrl(rezept?.fotoId, 'full');
   const share = useFileShare();
+  const { data: statData } = useRezeptStatistik();
 
   useEffect(() => {
     if (rezept && personen === null) setPersonen(rezept.basisPortionen);
@@ -87,9 +91,26 @@ export function RecipeDetailPage({ id }: { id: string }) {
       title={rezept.titel}
       back={{ label: 'Rezepte', onClick: () => goBack('/rezepte') }}
       actions={
-        <button type="button" class="btn btn-plain" onClick={() => navigate(`/rezepte/${rezept.id}/bearbeiten`)} data-testid="edit-recipe" aria-label="Bearbeiten">
-          <IconEdit /> <span class="hide-narrow">Bearbeiten</span>
-        </button>
+        <>
+          <button
+            type="button"
+            class={`btn btn-plain ${rezept.favorit ? 'fav-on' : ''}`}
+            aria-pressed={!!rezept.favorit}
+            aria-label={rezept.favorit ? 'Aus Favoriten entfernen' : 'Als Favorit markieren'}
+            data-testid="favorite-toggle"
+            onClick={() => {
+              const neu = !rezept.favorit;
+              void repos()
+                .rezepte.setFavorit(rezept.id, neu)
+                .then(() => toast(neu ? 'Zu Favoriten hinzugefügt' : 'Aus Favoriten entfernt'));
+            }}
+          >
+            <IconStar />
+          </button>
+          <button type="button" class="btn btn-plain" onClick={() => navigate(`/rezepte/${rezept.id}/bearbeiten`)} data-testid="edit-recipe" aria-label="Bearbeiten">
+            <IconEdit /> <span class="hide-narrow">Bearbeiten</span>
+          </button>
+        </>
       }
     >
       <div class="detail-layout">
@@ -114,6 +135,22 @@ export function RecipeDetailPage({ id }: { id: string }) {
               <IconUsers width={16} height={16} /> Basis: {rezept.basisPortionen} Portionen
             </span>
           </div>
+          {statData && (
+            <div class="stat-line" data-testid="cook-stats">
+              <IconHistory />
+              <span class="grow">{statistikText(statData.stats.get(rezept.id), statData.heute)}</span>
+              <button
+                type="button"
+                class="btn btn-plain"
+                data-testid="mark-cooked"
+                onClick={() =>
+                  void alsGekochtBuchen({ rezeptId: rezept.id, personen: p, datum: toISODate(new Date()), titel: rezept.titel })
+                }
+              >
+                <IconCheckCircle /> Heute gekocht
+              </button>
+            </div>
+          )}
           <div class="btn-row mb-4">
             <button
               type="button"

@@ -4,6 +4,7 @@ import type { Notifier } from './repositories/dexie';
 import type {
   Einkaufsstatus,
   Einstellungen,
+  Kochprotokoll,
   Lagerbewegung,
   Lebensmittel,
   Rezept,
@@ -34,6 +35,8 @@ export interface BackupDatei {
     einstellungen: Einstellungen | null;
     einkaufsstatus: Einkaufsstatus[];
     lagerbewegungen: Lagerbewegung[];
+    /** ab Schema-Version 3 */
+    kochprotokoll: Kochprotokoll[];
   };
 }
 
@@ -91,6 +94,7 @@ export function parseBackup(json: string): BackupDatei {
       einstellungen: d.einstellungen ?? null,
       einkaufsstatus: d.einkaufsstatus,
       lagerbewegungen: isArray(d.lagerbewegungen) ? d.lagerbewegungen : [],
+      kochprotokoll: isArray(d.kochprotokoll) ? d.kochprotokoll : [],
     },
   };
 }
@@ -114,11 +118,12 @@ export function createBackupService(db: KantineDB, notifier: Notifier): BackupSe
     db.einstellungen,
     db.einkaufsstatus,
     db.lagerbewegungen,
+    db.kochprotokoll,
   ];
 
   return {
     async exportieren() {
-      const [lebensmittel, rezepte, fotos, wochenplaene, einstellungen, einkaufsstatus, lagerbewegungen] = await Promise.all([
+      const [lebensmittel, rezepte, fotos, wochenplaene, einstellungen, einkaufsstatus, lagerbewegungen, kochprotokoll] = await Promise.all([
         db.lebensmittel.toArray(),
         db.rezepte.toArray(),
         db.fotos.toArray(),
@@ -126,6 +131,7 @@ export function createBackupService(db: KantineDB, notifier: Notifier): BackupSe
         db.einstellungen.get('app'),
         db.einkaufsstatus.toArray(),
         db.lagerbewegungen.toArray(),
+        db.kochprotokoll.toArray(),
       ]);
       const datei: BackupDatei = {
         app: BACKUP_APP_ID,
@@ -146,6 +152,7 @@ export function createBackupService(db: KantineDB, notifier: Notifier): BackupSe
           einstellungen: einstellungen ?? null,
           einkaufsstatus,
           lagerbewegungen,
+          kochprotokoll,
         },
       };
       return JSON.stringify(datei);
@@ -162,6 +169,7 @@ export function createBackupService(db: KantineDB, notifier: Notifier): BackupSe
           fotos: b.daten.fotos.length,
           wochenplaene: b.daten.wochenplaene.length,
           lagerbewegungen: b.daten.lagerbewegungen.length,
+          kochprotokoll: b.daten.kochprotokoll.length,
         },
       };
     },
@@ -180,6 +188,7 @@ export function createBackupService(db: KantineDB, notifier: Notifier): BackupSe
           await db.wochenplaene.bulkPut(b.daten.wochenplaene);
           await db.einkaufsstatus.bulkPut(b.daten.einkaufsstatus);
           await db.lagerbewegungen.bulkPut(b.daten.lagerbewegungen);
+          await db.kochprotokoll.bulkPut(b.daten.kochprotokoll);
           const importiert = b.daten.einstellungen;
           await db.einstellungen.put({
             ...(importiert ?? lokal ?? { id: 'app', wochentage: 'mo-fr', slots: ['mittagessen'], standardPersonen: 50 }),
@@ -252,11 +261,14 @@ export function createBackupService(db: KantineDB, notifier: Notifier): BackupSe
           b.daten.lagerbewegungen.map((m) => ({ ...m, lebensmittelId: idMap.get(m.lebensmittelId) ?? m.lebensmittelId })),
         );
 
-        // 5) Einstellungen: lokale bleiben erhalten
+        // 5) Kochprotokoll: Vereinigung über die ID
+        await db.kochprotokoll.bulkPut(b.daten.kochprotokoll);
+
+        // 6) Einstellungen: lokale bleiben erhalten
         const lokal = await db.einstellungen.get('app');
         if (!lokal && b.daten.einstellungen) await db.einstellungen.put({ ...b.daten.einstellungen, demoDatenAngelegt: true });
       });
-      notifier.emit('lebensmittel', 'rezepte', 'fotos', 'wochenplaene', 'einstellungen', 'einkaufsstatus', 'lagerbewegungen');
+      notifier.emit('lebensmittel', 'rezepte', 'fotos', 'wochenplaene', 'einstellungen', 'einkaufsstatus', 'lagerbewegungen', 'kochprotokoll');
     },
   };
 }

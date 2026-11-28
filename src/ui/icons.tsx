@@ -116,3 +116,7 @@ export const IconBox = (p: P) =>
     [<path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z" />, <path d="M3.3 7L12 12l8.7-5M12 22V12" />],
     p,
   );
+export const IconStar = (p: P) =>
+  base(<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" />, p);
+export const IconCheckCircle = (p: P) => base([<circle cx="12" cy="12" r="10" />, <path d="M8 12.5l2.7 2.7L16.5 9.5" />], p);
+export const IconHistory = (p: P) => base([<path d="M3 12a9 9 0 1 0 3-6.7L3 8" />, <path d="M3 3v5h5M12 7v5l3 2" />], p);

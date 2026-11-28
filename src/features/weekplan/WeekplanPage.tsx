@@ -11,12 +11,12 @@ import {
   weekDays,
   weekdayIndex,
 } from '../../domain/dates';
-import { ALLE_SLOTS, type Einstellungen, type MahlzeitSlotId, type Rezept, type Wochenplan, type WochenplanEintrag } from '../../domain/types';
+import { ALLE_SLOTS, type Einstellungen, type Kochprotokoll, type MahlzeitSlotId, type Rezept, type Wochenplan, type WochenplanEintrag } from '../../domain/types';
 import { addEintrag, copyWeek, eintraegeFuer, moveEintrag, removeEintrag, setStandardPersonen, updateEintrag } from '../../domain/weekplan';
 import { Page, Segmented, Sheet, Spinner, Stepper } from '../../ui/components';
 import { confirmDialog, toast } from '../../ui/dialogs';
 import { useQuery } from '../../ui/hooks';
-import { IconCart, IconCopy, IconDoc, IconPlus, IconTrash, IconUsers } from '../../ui/icons';
+import { IconCart, IconCheckCircle, IconCopy, IconDoc, IconPlus, IconTrash, IconUsers } from '../../ui/icons';
 import { navigate } from '../../router';
 import { useFileShare } from '../../ui/share';
 import { RecipePicker } from './RecipePicker';
@@ -46,11 +46,18 @@ export function WeekplanPage({ montag }: { montag: string }) {
   const { data, loading } = useQuery(
     async () => {
       const r = repos();
-      const [settings, plan, rezepte] = await Promise.all([r.einstellungen.get(), r.wochenplaene.getByStartdatum(montag), r.rezepte.list()]);
-      return { settings, plan, rezepte: new Map(rezepte.map((x) => [x.id, x])) };
+      const [settings, plan, rezepte, protokoll] = await Promise.all([
+        r.einstellungen.get(),
+        r.wochenplaene.getByStartdatum(montag),
+        r.rezepte.list(),
+        r.kochen.list(),
+      ]);
+      const gekocht = new Map<string, Kochprotokoll>();
+      for (const k of protokoll) if (k.wochenplanEintragId) gekocht.set(k.wochenplanEintragId, k);
+      return { settings, plan, rezepte: new Map(rezepte.map((x) => [x.id, x])), gekocht };
     },
     [montag],
-    ['wochenplaene', 'rezepte', 'einstellungen'],
+    ['wochenplaene', 'rezepte', 'einstellungen', 'kochprotokoll'],
   );
   const [picker, setPicker] = useState<{ datum: string; slot: MahlzeitSlotId } | null>(null);
   const [edit, setEdit] = useState<WochenplanEintrag | null>(null);
@@ -59,7 +66,7 @@ export function WeekplanPage({ montag }: { montag: string }) {
 
   if (loading && !data) return <Page title="Wochenplan"><Spinner /></Page>;
   if (!data) return <Page title="Wochenplan"><p>Fehler beim Laden.</p></Page>;
-  const { settings, plan, rezepte } = data;
+  const { settings, plan, rezepte, gekocht } = data;
   const standardPersonen = plan?.standardPersonen ?? settings.standardPersonen;
 
   /** Plan holen/anlegen, ändern und speichern. */
@@ -127,8 +134,14 @@ export function WeekplanPage({ montag }: { montag: string }) {
                   {slots.length > 1 && <div class="slot-name">{slotName(slot)}</div>}
                   {eintraege.map((e) => {
                     const r = rezepte.get(e.rezeptId);
+                    const istGekocht = gekocht.has(e.id);
                     return (
-                      <div class="entry" key={e.id} data-testid="week-entry">
+                      <div class={`entry ${istGekocht ? 'cooked' : ''}`} key={e.id} data-testid="week-entry" data-cooked={istGekocht ? 'true' : 'false'}>
+                        {istGekocht && (
+                          <span class="cooked-mark" title="Gekocht" aria-label="Gekocht">
+                            <IconCheckCircle />
+                          </span>
+                        )}
                         <button type="button" class="entry-title" onClick={() => setEdit(e)}>
                           {r?.titel ?? 'Gelöschtes Rezept'}
                         </button>
@@ -177,6 +190,7 @@ export function WeekplanPage({ montag }: { montag: string }) {
         <EntrySheet
           eintrag={edit}
           rezept={rezepte.get(edit.rezeptId)}
+          gekocht={gekocht.get(edit.id)}
           tage={weekDays(montag, 'mo-so')}
           slots={ALLE_SLOTS.map((s) => s.id)}
           onClose={() => setEdit(null)}
@@ -201,9 +215,21 @@ export function WeekplanPage({ montag }: { montag: string }) {
   );
 }
 
+/** „Gekocht“ buchen bzw. rückgängig machen – mit Rückmeldung zum Lagerverbrauch. */
+export async function alsGekochtBuchen(opts: { rezeptId: string; personen: number; datum: string; wochenplanEintragId?: string; titel: string }) {
+  const { eintrag, abgebucht } = await repos().kochen.gekocht(opts);
+  toast(
+    abgebucht > 0
+      ? `„${opts.titel}“ gekocht – ${abgebucht} ${abgebucht === 1 ? 'Zutat' : 'Zutaten'} aus dem Lager abgebucht`
+      : `„${opts.titel}“ als gekocht gebucht`,
+    { action: { label: 'Rückgängig', run: () => void repos().kochen.rueckgaengig(eintrag.id) } },
+  );
+}
+
 function EntrySheet(props: {
   eintrag: WochenplanEintrag;
   rezept: Rezept | undefined;
+  gekocht: Kochprotokoll | undefined;
   tage: string[];
   slots: MahlzeitSlotId[];
   onClose: () => void;
@@ -256,6 +282,41 @@ function EntrySheet(props: {
           </select>
         </label>
       </div>
+      {props.rezept &&
+        (props.gekocht ? (
+          <div class="stat-line" data-testid="entry-cooked-info">
+            <IconCheckCircle />
+            <span class="grow">
+              Gekocht am {formatDatum(props.gekocht.datum)} für {props.gekocht.personen} Personen
+            </span>
+            <button
+              type="button"
+              class="btn btn-plain"
+              data-testid="entry-uncook"
+              onClick={() => {
+                const id = props.gekocht?.id;
+                props.onClose();
+                if (id) void repos().kochen.rueckgaengig(id).then(() => toast('„Gekocht“ zurückgenommen, Lager korrigiert'));
+              }}
+            >
+              Rückgängig
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            class="btn btn-block mb-4"
+            data-testid="entry-cook"
+            onClick={() => {
+              const r = props.rezept;
+              if (!r) return;
+              props.onClose();
+              void alsGekochtBuchen({ rezeptId: r.id, personen, datum: props.eintrag.datum, wochenplanEintragId: props.eintrag.id, titel: r.titel });
+            }}
+          >
+            <IconCheckCircle /> Als gekocht markieren
+          </button>
+        ))}
       {props.rezept && (
         <button type="button" class="btn btn-block" onClick={() => navigate(`/rezepte/${props.rezept?.id ?? ''}`)}>
           Rezept öffnen

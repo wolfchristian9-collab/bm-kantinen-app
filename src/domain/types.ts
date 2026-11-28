@@ -84,6 +84,8 @@ export interface Rezept {
   fotoId?: ID;
   /** Zubereitungszeit in Minuten */
   zubereitungszeit?: number;
+  /** Als Lieblingsrezept markiert */
+  favorit?: boolean;
   erstelltAm: ISODateTime;
   geaendertAm: ISODateTime;
 }
@@ -146,6 +148,8 @@ export interface Einstellungen {
   letzteSicherung?: ISODateTime;
   installHinweisAusgeblendet?: boolean;
   demoDatenAngelegt?: boolean;
+  /** Einkaufsliste zieht den Lagerbestand ab (Standard: an) */
+  lagerBeruecksichtigen?: boolean;
 }
 
 export const STANDARD_EINSTELLUNGEN: Einstellungen = {
@@ -170,7 +174,14 @@ export interface Einkaufsstatus {
 
 export type LagerbewegungTyp = 'einkauf' | 'verbrauch' | 'korrektur' | 'verdorben';
 
-/** Buchungsjournal für die spätere Lagerverwaltung. Bestand = Summe der Bewegungen. */
+export const LAGERBEWEGUNG_TYP_NAME: Record<LagerbewegungTyp, string> = {
+  einkauf: 'Zugang',
+  verbrauch: 'Verbrauch',
+  korrektur: 'Inventur',
+  verdorben: 'Verdorben/Entnahme',
+};
+
+/** Buchungsjournal der Lagerverwaltung. Bestand = Summe der Bewegungen. */
 export interface Lagerbewegung {
   id: ID;
   lebensmittelId: ID;
@@ -181,4 +192,21 @@ export interface Lagerbewegung {
   datum: ISODateTime;
   mhd?: ISODate;
   bezugWochenplanEintragId?: ID;
+  /** Verbrauchsbuchung, die durch „Gekocht“ entstanden ist (für Rückgängig) */
+  bezugKochId?: ID;
+  /** z. B. Rezepttitel beim Verbrauch */
+  notiz?: string;
+}
+
+/** Ein Eintrag im Kochprotokoll: Rezept wurde gekocht (Grundlage für Statistik und Lagerverbrauch). */
+export interface Kochprotokoll {
+  id: ID;
+  rezeptId: ID;
+  /** Tag, an dem gekocht wurde */
+  datum: ISODate;
+  /** Zeitpunkt der Buchung */
+  zeitpunkt: ISODateTime;
+  personen: number;
+  /** Gesetzt, wenn aus dem Wochenplan heraus gekocht */
+  wochenplanEintragId?: ID;
 }

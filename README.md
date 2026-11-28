@@ -4,10 +4,19 @@ Offline-fähige Web-App (PWA) für die Kantine: Rezepte mit Fotos und Kochmodus,
 
 - **Rezepte:** Zutaten aus Lebensmittel-Stammdaten, Schritte, Foto, Tags, Suche/Filter, Portionsregler, Kochmodus (Bildschirm bleibt an, Wischen zwischen Schritten), Rezept-PDF
 - **Wochenplan:** Mo–Fr (optional Wochenende), Rezepte je Tag mit Personenzahl, Einträge verschieben, Woche kopieren, Speiseplan-PDF (A4 quer)
-- **Einkaufsliste:** aus dem Wochenplan summiert, Einheiten zusammengeführt (g/kg, ml/l), nach Kategorie gruppiert, abhaken, Extra-Positionen, PDF
+- **Einkaufsliste:** aus dem Wochenplan summiert, Einheiten zusammengeführt (g/kg, ml/l), nach Kategorie gruppiert, abhaken, Extra-Positionen, PDF; zieht den Lagerbestand ab
+- **Lager:** Bestände je Lebensmittel, Zugang/Entnahme/Inventur mit Verlauf; „Gekocht“ (im Wochenplan oder am Rezept) bucht die Zutaten automatisch ab
+- **Favoriten & Statistik:** Lieblingsrezepte, „wie oft gekocht“, Vorschläge für lange nicht gekochte Rezepte
 - **Einstellungen:** Lebensmittel verwalten, Standard-Personenzahl, Sicherung exportieren/importieren (mit Erinnerung nach 14 Tagen)
 
-Technik und Begründungen: [DECISIONS.md](DECISIONS.md). Geplante Erweiterungen (Lagerverwaltung, Sync): [ROADMAP.md](ROADMAP.md).
+Technik und Begründungen: [DECISIONS.md](DECISIONS.md). Mögliche Erweiterungen (Mindestbestand, Sync): [ROADMAP.md](ROADMAP.md).
+
+### Lager im Alltag
+
+1. **Einlagern:** Tab *Lager* → *Zugang*, oder in der Einkaufsliste gekaufte Positionen abhaken → *Abgehakte einlagern*.
+2. **Planen:** Die Einkaufsliste zieht vorhandene Bestände automatisch ab (Schalter oben in der Liste). Vollständig gedeckte Zutaten stehen unter „Aus dem Lager gedeckt“.
+3. **Kochen:** Im Wochenplan auf das Gericht tippen → *Als gekocht markieren* (oder am Rezept *Heute gekocht*). Die Zutaten werden für die eingetragene Personenzahl aus dem Lager abgebucht. Versehen? *Rückgängig*.
+4. **Inventur:** Im Lager auf ein Lebensmittel tippen → *Inventur* → gezählten Bestand eingeben.
 
 ---
 
@@ -108,7 +117,7 @@ Die App zeigt beim ersten Besuch in Safari selbst einen kurzen Hinweis dazu. Bei
 
 Da alle Daten nur auf dem Gerät liegen, regelmäßig sichern:
 
-- **Exportieren:** *Einstellungen → Sicherung erstellen*. Es entsteht eine Datei `bm-kantine-sicherung-JJJJ-MM-TT.json` mit allen Rezepten (inkl. Fotos), Lebensmitteln, Wochenplänen und der Einkaufsliste. Über das Teilen-Menü in *Dateien*, iCloud Drive, per AirDrop oder Mail ablegen.
+- **Exportieren:** *Einstellungen → Sicherung erstellen*. Es entsteht eine Datei `bm-kantine-sicherung-JJJJ-MM-TT.json` mit allen Rezepten (inkl. Fotos und Favoriten), Lebensmitteln, Wochenplänen, Einkaufsliste, Lagerbuchungen und Kochprotokoll. Über das Teilen-Menü in *Dateien*, iCloud Drive, per AirDrop oder Mail ablegen.
 - **Erinnerung:** Ist die letzte Sicherung älter als 14 Tage, erinnert die App daran.
 - **Importieren:** *Einstellungen → Sicherung importieren*, Datei auswählen, Vorschau prüfen, dann
   - **Ersetzen:** alle Daten auf dem Gerät werden durch die Sicherung ersetzt (z. B. neues Gerät)
@@ -122,14 +131,14 @@ Da alle Daten nur auf dem Gerät liegen, regelmäßig sichern:
 
 ```
 src/
-  domain/      reine Logik ohne UI/DB: Einheiten, Skalierung, Einkaufslisten-Aggregation, Datumsfunktionen
+  domain/      reine Logik ohne UI/DB: Einheiten, Skalierung, Einkaufsliste, Lager, Statistik, Datumsfunktionen
   data/        Dexie-Datenbank (versioniertes Schema), Repository-Interfaces + Implementierung, Backup, Demo-Daten
-  features/    Module (Rezepte, Wochenplan, Einkauf, Einstellungen), registriert in features/registry.ts
+  features/    Module (Rezepte, Wochenplan, Einkauf, Lager, Einstellungen), registriert in features/registry.ts
   pdf/         PDF-Erzeugung (jsPDF)
   ui/          gemeinsame Komponenten, Styles, Hooks, Teilen
   pwa/         Update-Hinweis, Installationshinweis, persistenter Speicher
 tests/unit/    Vitest
-e2e/           Playwright (Hauptablauf, Offline, PWA-Kriterien)
+e2e/           Playwright (Hauptablauf, Lager & Favoriten, iPad-Layout, Offline, PWA-Kriterien)
 ```
 
 ## Lizenz der Abhängigkeiten
