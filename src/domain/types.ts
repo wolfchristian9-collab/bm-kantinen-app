@@ -1,0 +1,184 @@
+/**
+ * Domain-Typen der BM Kantinen App.
+ * Reine Datentypen – keine Abhängigkeit zu UI oder Datenbank.
+ * Datumswerte werden als ISO-Strings gespeichert (Tage: "YYYY-MM-DD", Zeitpunkte: volle ISO-Zeit).
+ */
+
+export type ID = string;
+/** Kalendertag im Format YYYY-MM-DD (lokale Zeit). */
+export type ISODate = string;
+/** Zeitpunkt als ISO-8601-String. */
+export type ISODateTime = string;
+
+/** Basiseinheiten der Lebensmittel-Stammdaten. */
+export const BASISEINHEITEN = ['g', 'ml', 'Stück'] as const;
+export type Basiseinheit = (typeof BASISEINHEITEN)[number];
+
+/** Alle in Rezepten erlaubten Einheiten. */
+export const EINHEITEN = [
+  'g',
+  'kg',
+  'ml',
+  'l',
+  'Stück',
+  'EL',
+  'TL',
+  'Prise',
+  'Bund',
+  'Dose',
+  'Packung',
+  'Scheibe',
+  'Zehe',
+] as const;
+export type Einheit = (typeof EINHEITEN)[number];
+
+export const LEBENSMITTEL_KATEGORIEN = [
+  'Gemüse',
+  'Obst',
+  'Kartoffeln & Beilagen',
+  'Fleisch & Wurst',
+  'Fisch',
+  'Milchprodukte',
+  'Eier',
+  'Trockenware',
+  'Backwaren',
+  'Gewürze & Kräuter',
+  'Öle & Saucen',
+  'Konserven',
+  'Tiefkühl',
+  'Getränke',
+  'Sonstiges',
+] as const;
+
+export interface Lebensmittel {
+  id: ID;
+  name: string;
+  kategorie: string;
+  basiseinheit: Basiseinheit;
+  notiz?: string;
+}
+
+export interface Zutat {
+  lebensmittelId: ID;
+  menge: number;
+  einheit: Einheit;
+  sortierung: number;
+  /** z. B. „gewürfelt“ */
+  notiz?: string;
+}
+
+export interface Schritt {
+  nummer: number;
+  text: string;
+  dauerMinuten?: number;
+}
+
+export interface Rezept {
+  id: ID;
+  titel: string;
+  kategorie: string;
+  tags: string[];
+  basisPortionen: number;
+  zutaten: Zutat[];
+  schritte: Schritt[];
+  fotoId?: ID;
+  /** Zubereitungszeit in Minuten */
+  zubereitungszeit?: number;
+  erstelltAm: ISODateTime;
+  geaendertAm: ISODateTime;
+}
+
+export const REZEPT_KATEGORIEN = [
+  'Hauptgericht',
+  'Beilage',
+  'Suppe',
+  'Salat',
+  'Dessert',
+  'Frühstück',
+  'Snack',
+] as const;
+
+export interface Foto {
+  id: ID;
+  blob: Blob;
+  thumbnailBlob: Blob;
+}
+
+export type MahlzeitSlotId = 'fruehstueck' | 'mittagessen' | 'abendessen' | 'dessert';
+
+export interface MahlzeitSlot {
+  id: MahlzeitSlotId;
+  name: string;
+}
+
+export const ALLE_SLOTS: readonly MahlzeitSlot[] = [
+  { id: 'fruehstueck', name: 'Frühstück' },
+  { id: 'mittagessen', name: 'Mittagessen' },
+  { id: 'abendessen', name: 'Abendessen' },
+  { id: 'dessert', name: 'Dessert' },
+];
+
+export interface WochenplanEintrag {
+  id: ID;
+  datum: ISODate;
+  mahlzeitSlot: MahlzeitSlotId;
+  rezeptId: ID;
+  personen: number;
+  sortierung: number;
+}
+
+export interface Wochenplan {
+  id: ID;
+  /** Montag der Woche */
+  startdatum: ISODate;
+  standardPersonen: number;
+  eintraege: WochenplanEintrag[];
+}
+
+export type Wochentage = 'mo-fr' | 'mo-so';
+
+export interface Einstellungen {
+  id: 'app';
+  wochentage: Wochentage;
+  /** Aktive Slots in Anzeigereihenfolge */
+  slots: MahlzeitSlotId[];
+  standardPersonen: number;
+  letzteSicherung?: ISODateTime;
+  installHinweisAusgeblendet?: boolean;
+  demoDatenAngelegt?: boolean;
+}
+
+export const STANDARD_EINSTELLUNGEN: Einstellungen = {
+  id: 'app',
+  wochentage: 'mo-fr',
+  slots: ['mittagessen'],
+  standardPersonen: 50,
+};
+
+export interface Zusatzposition {
+  id: ID;
+  text: string;
+  erledigt: boolean;
+}
+
+export interface Einkaufsstatus {
+  wochenplanId: ID;
+  /** Schlüssel der abgehakten berechneten Positionen */
+  abgehakt: string[];
+  zusatzpositionen: Zusatzposition[];
+}
+
+export type LagerbewegungTyp = 'einkauf' | 'verbrauch' | 'korrektur' | 'verdorben';
+
+/** Buchungsjournal für die spätere Lagerverwaltung. Bestand = Summe der Bewegungen. */
+export interface Lagerbewegung {
+  id: ID;
+  lebensmittelId: ID;
+  typ: LagerbewegungTyp;
+  /** Vorzeichenbehaftet: Einkauf positiv, Verbrauch/Verdorben negativ, Korrektur beides. */
+  menge: number;
+  einheit: Einheit;
+  datum: ISODateTime;
+  mhd?: ISODate;
+  bezugWochenplanEintragId?: ID;
+}

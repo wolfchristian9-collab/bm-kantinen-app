@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>BM Kantinen App</title>
+    <meta name="description" content="Rezepte, Wochenplan und Einkaufsliste für die Kantine – funktioniert offline." />
+    <meta name="theme-color" content="#1d6b4f" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="format-detection" content="telephone=no" />
+    <!-- iOS: Vollbild als Web-App vom Home-Bildschirm -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Kantine" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="./favicon.ico" sizes="48x48" />
+    <link rel="icon" href="./favicon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
+    <style>
+      /* Splash-/Start-Hintergrund, bevor CSS geladen ist */
+      html, body { background: #f2f2f7; margin: 0; }
+      @media (prefers-color-scheme: dark) { html, body { background: #000; } }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>Bitte JavaScript aktivieren, um die BM Kantinen App zu verwenden.</noscript>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
