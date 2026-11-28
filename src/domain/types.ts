@@ -170,6 +170,8 @@ export interface Einkaufsstatus {
   /** Schlüssel der abgehakten berechneten Positionen */
   abgehakt: string[];
   zusatzpositionen: Zusatzposition[];
+  /** Schlüssel der Positionen, die über „Abgehakte einlagern“ ins Lager gebucht wurden (gelten als eingekauft) */
+  eingelagert?: string[];
 }
 
 export type LagerbewegungTyp = 'einkauf' | 'verbrauch' | 'korrektur' | 'verdorben';

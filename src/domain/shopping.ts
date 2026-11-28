@@ -21,6 +21,8 @@ export interface EinkaufsPosition {
   bedarfBasis?: number;
   /** Nur nach Lager-Verrechnung: aus dem Lager gedeckter Anteil in Basiseinheit */
   lagerBasis?: number;
+  /** Für diese Woche eingekauft und eingelagert – wird als erledigt angezeigt */
+  eingelagert?: boolean;
 }
 
 export interface EinkaufsKategorie {

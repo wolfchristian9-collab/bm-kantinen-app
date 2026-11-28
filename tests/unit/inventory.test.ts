@@ -3,6 +3,7 @@ import {
   berechneBestand,
   bestandAbzueglich,
   formatBasis,
+  istLeer,
   inventurDifferenz,
   verbrauchBuchungen,
   verrechneLager,
@@ -82,5 +83,16 @@ describe('Lager', () => {
     const verfuegbar = bestandAbzueglich(bestand, reserviert);
     expect(verfuegbar.get('kart|masse')).toBe(500);
     expect(verfuegbar.has('zwi|masse')).toBe(false);
+  });
+
+  it('Rundungsreste gelten als leer und bleiben nach dem Kochen nicht zurück', () => {
+    expect(berechneBestand([bew('kart', 1.88, 'kg'), { ...bew('kart', -1880, 'g', 'verbrauch'), id: 'v' }]).get('kart|masse')).toBe(0);
+    expect(istLeer(0.04, 'einheit:Stück')).toBe(true);
+    expect(istLeer(0.3, 'masse')).toBe(false);
+    expect(istLeer(0.04, 'masse')).toBe(true);
+    // 6,3 Bund Petersilie im Lager, Rezept braucht 6,25 → alles wird abgebucht (kein 0,05-Rest)
+    const bestand = berechneBestand([bew('pet', 6.3, 'Bund')]);
+    const b = verbrauchBuchungen({ rezept: suppe, personen: 62.5, bestand, kochId: 'k', zeitpunkt: 'T', neueId });
+    expect(b.find((x) => x.lebensmittelId === 'pet')!.menge).toBe(-6.3);
   });
 });

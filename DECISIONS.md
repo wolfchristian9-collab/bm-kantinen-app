@@ -135,3 +135,10 @@ TypeScript ist auf 6.0.x gesetzt, weil `typescript-eslint` TypeScript 7 noch nic
 ## Fehlerbehebung: iPad quer, Inhalt rechts abgeschnitten
 
 Ursache: Der Inhaltsbereich neben der Seitenleiste ist ein Flex-Element ohne `min-width: 0`. Bei großer iOS-Systemschrift (Dynamic Type) wurde er so breit wie sein breitester Inhalt (Filterleiste) und ragte rechts aus dem Bildschirm. Behoben mit `min-width: 0` an `.app-main`; ein E2E-Test prüft iPad quer mit normaler und großer Schrift.
+
+## Korrekturen nach Praxistest (iPhone, iOS 27)
+
+- **Einlagern auf dem iPhone:** Die Zifferntastatur hat keine „Fertig“-Taste und verdeckte die Bestätigen-Schaltfläche am unteren Rand. Sheets richten sich jetzt am sichtbaren Bereich (`visualViewport`) aus und bleiben oberhalb der Tastatur; im Einlagern-Dialog gibt es die Schaltfläche zusätzlich direkt unter der Liste.
+- **Eingelagerte Einkäufe:** Über die Einkaufsliste eingelagerte Positionen bleiben als „Eingekauft & eingelagert“ abgehakt in der Liste (Feld `eingelagert` im Einkaufsstatus), statt unter „vorrätig“ zu wandern. Unveränderte Mengen werden exakt (ungerundet) gebucht.
+- **„0 Stück“ im Lager:** Rundungsreste (Gleitkomma bzw. Mengen, die gerundet 0 ergeben) gelten als leer, werden nicht angezeigt und nicht verrechnet; beim Kochen wird ein solcher Rest mit abgebucht.
+- **Weißer Streifen oben:** iOS 26+ färbt den Bereich hinter der Statusleiste mit der Hintergrundfarbe des oben „klebenden“ Elements. Der gesamte Kopfbereich ist deshalb jetzt blau (Suchfeld-Zeile darunter weiß); im iOS-27-Simulator geprüft.

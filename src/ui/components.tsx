@@ -43,13 +43,35 @@ export function Sheet(props: {
   testId?: string;
 }) {
   const { onClose } = props;
+  const overlayRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+  // iPhone: Die Bildschirmtastatur verkleinert nur den sichtbaren Bereich. Das Sheet wird daran ausgerichtet,
+  // damit die Bestätigen-Schaltfläche unten nicht hinter der Tastatur verschwindet.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const el = overlayRef.current;
+    if (!vv || !el) return;
+    const update = () => {
+      const tastatur = window.innerHeight - vv.height > 80;
+      el.classList.toggle('keyboard-open', tastatur);
+      el.style.top = tastatur ? `${vv.offsetTop}px` : '';
+      el.style.height = tastatur ? `${vv.height}px` : '';
+      el.style.bottom = tastatur ? 'auto' : '';
+    };
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, []);
   return (
-    <div class="overlay" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
+    <div class="overlay" ref={overlayRef} onClick={(e) => e.target === e.currentTarget && props.onClose()}>
       <div class="sheet" role="dialog" aria-modal="true" aria-label={props.title} data-testid={props.testId}>
         <div class="sheet-header">
           <h2>{props.title}</h2>

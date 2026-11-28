@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { repos } from '../../data';
 import { formatDatumKurz, formatZeitpunkt, toISODate } from '../../domain/dates';
-import { berechneBestand, formatBasis, parseBestandKey } from '../../domain/inventory';
+import { berechneBestand, formatBasis, istLeer, parseBestandKey } from '../../domain/inventory';
 import type { Lagerbestand } from '../../domain/shopping';
 import { LAGERBEWEGUNG_TYP_NAME, LEBENSMITTEL_KATEGORIEN, type Lagerbewegung, type Lebensmittel } from '../../domain/types';
 import { formatMenge, type Dimension } from '../../domain/units';
@@ -23,7 +23,7 @@ function bestaendeVon(bestand: Lagerbestand, id: string): Bestandszeile[] {
   const out: Bestandszeile[] = [];
   for (const [key, menge] of bestand) {
     const k = parseBestandKey(key);
-    if (k.lebensmittelId === id && Math.abs(menge) > 1e-9) out.push({ dimension: k.dimension, menge });
+    if (k.lebensmittelId === id && !istLeer(menge, k.dimension)) out.push({ dimension: k.dimension, menge });
   }
   return out;
 }

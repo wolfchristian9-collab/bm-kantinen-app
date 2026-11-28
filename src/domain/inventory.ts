@@ -14,7 +14,18 @@ export function berechneBestand(bewegungen: readonly Lagerbewegung[]): Lagerbest
     const key = positionKey(b.lebensmittelId, base.dimension);
     bestand.set(key, (bestand.get(key) ?? 0) + base.menge);
   }
+  // Gleitkomma-Reste (z. B. 1,88 kg = 1879,9999… g) glätten
+  for (const [k, v] of bestand) bestand.set(k, Math.round(v * 1e6) / 1e6);
   return bestand;
+}
+
+/**
+ * true, wenn eine Menge in der Anzeige 0 ergibt (z. B. 0,04 Stück oder 0,3 g) –
+ * solche Rundungsreste gelten als „nicht vorrätig“ und werden nicht angezeigt oder verrechnet.
+ */
+export function istLeer(mengeBasis: number, dim: Dimension): boolean {
+  const n = normalize(mengeBasis, dim);
+  return roundSmart(n.menge, n.einheit) === 0;
 }
 
 /** Zerlegt einen Bestandsschlüssel `${lebensmittelId}|${dimension}`. */
@@ -63,7 +74,9 @@ export function verbrauchBuchungen(opts: {
   const out: Lagerbewegung[] = [];
   for (const [key, s] of summe) {
     const vorhanden = Math.max(0, verfuegbar.get(key) ?? 0);
-    const ab = Math.min(vorhanden, s.menge);
+    let ab = Math.min(vorhanden, s.menge);
+    // keinen Rundungsrest (z. B. 0,05 Stück) im Lager zurücklassen
+    if (istLeer(vorhanden - ab, s.dimension)) ab = vorhanden;
     if (ab <= 1e-9) continue;
     verfuegbar.set(key, vorhanden - ab);
     out.push({
@@ -117,7 +130,7 @@ export function verrechneLager(bedarf: readonly EinkaufsPosition[], bestand: Lag
   const gedeckt: EinkaufsPosition[] = [];
   for (const p of bedarf) {
     const vorhanden = Math.max(0, bestand.get(p.key) ?? 0);
-    if (vorhanden <= 1e-9) {
+    if (istLeer(vorhanden, p.dimension)) {
       offen.push(p);
       continue;
     }
@@ -126,7 +139,7 @@ export function verrechneLager(bedarf: readonly EinkaufsPosition[], bestand: Lag
     const copy = mitMenge(p, rest);
     copy.bedarfBasis = p.mengeBasis;
     copy.lagerBasis = ausLager;
-    if (rest <= 1e-9) gedeckt.push(mitMenge(copy, p.mengeBasis));
+    if (istLeer(rest, p.dimension)) gedeckt.push(mitMenge(copy, p.mengeBasis));
     else offen.push(copy);
   }
   return { offen, gedeckt };

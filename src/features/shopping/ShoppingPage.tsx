@@ -47,7 +47,10 @@ export async function ladeEinkaufsliste(montag: string) {
   const offeneEintraege = lagerAn ? eintraege.filter((e) => !gekocht.has(e.id)) : eintraege;
   const bedarf = aggregateEinkauf({ eintraege: offeneEintraege }, rezeptMap, lmMap);
 
-  let positionen: EinkaufsPosition[] = bedarf;
+  const status: Einkaufsstatus = plan ? await r.einkaufsstatus.get(plan.id) : { wochenplanId: '', abgehakt: [], zusatzpositionen: [] };
+  const eingelagert = new Set(status.eingelagert ?? []);
+
+  let positionen: EinkaufsPosition[];
   let gedeckt: EinkaufsPosition[] = [];
   if (lagerAn) {
     const heute = toISODate(new Date());
@@ -57,11 +60,14 @@ export async function ladeEinkaufsliste(montag: string) {
       .filter((e) => e.datum >= heute && !gekocht.has(e.id));
     const verfuegbar = bestandAbzueglich(berechneBestand(bewegungen), aggregateEinkauf({ eintraege: frueher }, rezeptMap, lmMap));
     const v = verrechneLager(bedarf, verfuegbar);
-    positionen = v.offen;
-    gedeckt = v.gedeckt;
+    // Über die Liste eingekaufte und eingelagerte Ware bleibt als „erledigt“ in der Liste stehen
+    // (statt unter „Aus dem Lager gedeckt“ zu verschwinden).
+    positionen = [...v.offen, ...v.gedeckt.filter((p) => eingelagert.has(p.key)).map((p) => ({ ...p, eingelagert: true }))];
+    gedeckt = v.gedeckt.filter((p) => !eingelagert.has(p.key));
+  } else {
+    positionen = bedarf.map((p) => (eingelagert.has(p.key) ? { ...p, eingelagert: true } : p));
   }
   const gruppen: EinkaufsKategorie[] = groupByKategorie(positionen, LEBENSMITTEL_KATEGORIEN);
-  const status: Einkaufsstatus = plan ? await r.einkaufsstatus.get(plan.id) : { wochenplanId: '', abgehakt: [], zusatzpositionen: [] };
   return {
     settings,
     plan,
@@ -93,12 +99,16 @@ export function ShoppingPage({ montag }: { montag: string }) {
   const [einlagern, setEinlagern] = useState<EinkaufsPosition[] | null>(null);
   const share = useFileShare();
 
-  const abgehakt = useMemo(() => new Set(data?.status.abgehakt ?? []), [data]);
+  const abgehakt = useMemo(() => {
+    const set = new Set(data?.status.abgehakt ?? []);
+    for (const g of data?.gruppen ?? []) for (const p of g.positionen) if (p.eingelagert) set.add(p.key);
+    return set;
+  }, [data]);
 
   if (loading && !data) return <Page title="Einkauf"><Spinner /></Page>;
   if (!data) return <Page title="Einkauf"><p>Fehler beim Laden.</p></Page>;
   const { settings, plan, gruppen, status, gedeckt, lagerAn } = data;
-  const abgehaktePositionen = gruppen.flatMap((g) => g.positionen).filter((p) => abgehakt.has(p.key));
+  const abgehaktePositionen = gruppen.flatMap((g) => g.positionen).filter((p) => abgehakt.has(p.key) && !p.eingelagert);
 
   const saveStatus = async (fn: (s: Einkaufsstatus) => Einkaufsstatus) => {
     const p = plan ?? (await repos().wochenplaene.getOrCreate(montag));
@@ -106,11 +116,17 @@ export function ShoppingPage({ montag }: { montag: string }) {
     await repos().einkaufsstatus.save(fn(current));
   };
 
-  const toggle = (key: string) =>
+  const toggle = (p: EinkaufsPosition) => {
+    if (p.eingelagert) {
+      toast(`${p.name} ist bereits eingekauft und eingelagert. Korrekturen bitte im Lager buchen.`);
+      return;
+    }
+    const key = p.key;
     void saveStatus((s) => ({
       ...s,
       abgehakt: s.abgehakt.includes(key) ? s.abgehakt.filter((k) => k !== key) : [...s.abgehakt, key],
     }));
+  };
 
   const addZusatz = () => {
     const text = neu.trim();
@@ -132,7 +148,7 @@ export function ShoppingPage({ montag }: { montag: string }) {
   const pdf = () =>
     share.run(async () => {
       const { createShoppingPdf } = await import('../../pdf/shoppingPdf');
-      return createShoppingPdf({ montag, wochentage: settings.wochentage, gruppen, status });
+      return createShoppingPdf({ montag, wochentage: settings.wochentage, gruppen, status: { ...status, abgehakt: [...abgehakt] } });
     }, `Einkaufsliste ${formatWoche(montag, settings.wochentage)}`);
 
   const setHideP = (v: boolean) => {
@@ -196,7 +212,7 @@ export function ShoppingPage({ montag }: { montag: string }) {
             <strong>Lagerbestand {lagerAn ? 'wird abgezogen' : 'wird nicht berücksichtigt'}</strong>
             <span class="small">
               {lagerAn
-                ? `${gedeckt.length} ${gedeckt.length === 1 ? 'Position ist' : 'Positionen sind'} vollständig aus dem Lager gedeckt` +
+                ? `${gedeckt.length} ${gedeckt.length === 1 ? 'Position ist' : 'Positionen sind'} bereits vorrätig` +
                   (data.anzahlGekocht ? `, ${data.anzahlGekocht} bereits gekochte${data.anzahlGekocht === 1 ? 's Gericht' : ' Gerichte'} nicht mehr enthalten.` : '.')
                 : 'Die Liste zeigt den vollen Bedarf der Woche.'}
             </span>
@@ -225,13 +241,18 @@ export function ShoppingPage({ montag }: { montag: string }) {
                       class={`check-row ${checked ? 'checked' : ''}`}
                       role="checkbox"
                       aria-checked={checked}
-                      onClick={() => toggle(p.key)}
+                      onClick={() => toggle(p)}
                       data-testid="shopping-item"
                     >
                       <span class="checkbox">{checked && <IconCheck />}</span>
                       <span class="row-main">
                         <span class="row-title">{p.name}</span>
                         <span class="row-sub" style={{ display: 'block' }}>
+                          {p.eingelagert && (
+                            <span class="stored-note" data-testid="stored-note">
+                              Eingekauft &amp; eingelagert ·{' '}
+                            </span>
+                          )}
                           {p.rezepte.join(', ')}
                         </span>
                       </span>
@@ -312,7 +333,7 @@ export function ShoppingPage({ montag }: { montag: string }) {
 
       {gedeckt.length > 0 && (
         <section class="section">
-          <h2 class="section-title">Aus dem Lager gedeckt</h2>
+          <h2 class="section-title">Schon vorrätig – nicht kaufen</h2>
           <ul class="list" data-testid="covered-list">
             {gedeckt.map((p) => (
               <li key={p.key} class="row" data-testid="covered-item">
@@ -335,7 +356,7 @@ export function ShoppingPage({ montag }: { montag: string }) {
           <IconBox /> Abgehakte einlagern ({abgehaktePositionen.length})
         </button>
       )}
-      {erledigt > 0 && (
+      {(abgehaktePositionen.length > 0 || status.zusatzpositionen.some((z) => z.erledigt)) && (
         <button type="button" class="btn btn-block" onClick={() => void zuruecksetzen()}>
           Alle Häkchen zurücksetzen
         </button>
@@ -346,7 +367,11 @@ export function ShoppingPage({ montag }: { montag: string }) {
           onClose={() => setEinlagern(null)}
           onDone={(keys) => {
             setEinlagern(null);
-            void saveStatus((s) => ({ ...s, abgehakt: s.abgehakt.filter((k) => !keys.includes(k)) }));
+            void saveStatus((s) => ({
+              ...s,
+              abgehakt: s.abgehakt.filter((k) => !keys.includes(k)),
+              eingelagert: [...new Set([...(s.eingelagert ?? []), ...keys])],
+            }));
           }}
         />
       )}
@@ -365,15 +390,19 @@ function EinlagernSheet(props: { positionen: EinkaufsPosition[]; onClose: () => 
 
   const buchen = async () => {
     const datum = new Date().toISOString();
-    const list: Lagerbewegung[] = auswahl.map((p) => ({
-      id: uuid(),
-      lebensmittelId: p.lebensmittelId,
-      typ: 'einkauf',
-      menge: mengen[p.key] ?? 0,
-      einheit: (p.anzeigeEinheit || buchungsEinheit(p.dimension)) as Einheit,
-      datum,
-      notiz: 'Einkaufsliste',
-    }));
+    const list: Lagerbewegung[] = auswahl.map((p) => {
+      const unveraendert = mengen[p.key] === p.anzeigeMenge;
+      return {
+        id: uuid(),
+        lebensmittelId: p.lebensmittelId,
+        typ: 'einkauf',
+        // unveränderte Menge exakt (ungerundet) buchen, damit nach dem Kochen kein Rundungsrest bleibt
+        menge: unveraendert ? p.mengeBasis : mengen[p.key] ?? 0,
+        einheit: unveraendert ? buchungsEinheit(p.dimension) : ((p.anzeigeEinheit || buchungsEinheit(p.dimension)) as Einheit),
+        datum,
+        notiz: 'Einkaufsliste',
+      };
+    });
     await repos().lager.buchenMehrere(list);
     toast(`${list.length} ${list.length === 1 ? 'Position' : 'Positionen'} eingelagert`);
     props.onDone(auswahl.map((p) => p.key));
@@ -390,7 +419,7 @@ function EinlagernSheet(props: { positionen: EinkaufsPosition[]; onClose: () => 
         </button>
       }
     >
-      <p class="small muted mb-4">Gekaufte Mengen prüfen und bei Bedarf anpassen. Eingelagerte Ware wird von der Einkaufsliste abgezogen.</p>
+      <p class="small muted mb-4">Gekaufte Mengen prüfen und bei Bedarf anpassen. Die Positionen bleiben danach als „eingekauft &amp; eingelagert“ abgehakt in der Liste.</p>
       <ul class="list">
         {props.positionen.map((p) => (
           <li key={p.key} class="row">
@@ -406,6 +435,10 @@ function EinlagernSheet(props: { positionen: EinkaufsPosition[]; onClose: () => 
           </li>
         ))}
       </ul>
+      {/* zusätzlich am Listenende – auf dem iPhone ohne Scrollen zur Fußleiste erreichbar */}
+      <button type="button" class="btn btn-primary btn-block mt-4" disabled={auswahl.length === 0} onClick={() => void buchen()} data-testid="store-confirm-inline">
+        Einlagern
+      </button>
     </Sheet>
   );
 }

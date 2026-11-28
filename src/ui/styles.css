@@ -237,13 +237,13 @@ img {
 }
 
 /* ============ Seite / Navigationsleiste ============ */
+/* Der oben anliegende, „klebende“ Kopfbereich ist durchgehend blau: iOS 26+ färbt den Bereich hinter der
+   Statusleiste mit der Hintergrundfarbe dieses Elements – bei Weiß entstand ein weißer Streifen über der Kopfzeile. */
 .page-header {
   position: sticky;
   top: 0;
   z-index: 5;
-  background: var(--bar-bg);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: var(--tint);
   border-bottom: 0.5px solid var(--separator);
 }
 
@@ -275,6 +275,7 @@ img {
 
 .page-header-extra {
   padding: var(--space-3) calc(var(--safe-right) + var(--space-3)) var(--space-3) calc(var(--safe-left) + var(--space-3));
+  background: var(--bg);
 }
 
 /* Buttons auf der blauen Kopfzeile */
@@ -1716,4 +1717,13 @@ a.row:active {
   width: 5.5em;
   flex: 0 0 auto;
   text-align: right;
+}
+
+.stored-note {
+  color: #1f8a4c;
+  font-weight: 500;
+}
+.overlay.keyboard-open .sheet {
+  padding-bottom: 0;
+  max-height: 100%;
 }

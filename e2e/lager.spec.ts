@@ -43,17 +43,24 @@ test('Lager: Bestand reduziert Einkaufsliste, Kochen reduziert Bestand', async (
 
   // Lager ausschalten → voller Bedarf
   const lagerSchalter = page.getByTestId('stock-banner').getByRole('switch');
-  await lagerSchalter.setChecked(false, { force: true });
+  // Schalter speichert asynchron in den Einstellungen → per Klick umschalten und auf den neuen Zustand warten
+  await lagerSchalter.click({ force: true });
+  await expect(lagerSchalter).not.toBeChecked();
   await expect(einkauf(page, 'Kartoffeln').getByTestId('shopping-qty')).toHaveText('9,38 kg');
-  await lagerSchalter.setChecked(true, { force: true });
+  await lagerSchalter.click({ force: true });
+  await expect(lagerSchalter).toBeChecked();
   await expect(einkauf(page, 'Kartoffeln')).toHaveCount(0);
 
-  // Möhren abhaken und einlagern → danach ebenfalls gedeckt
+  // Möhren abhaken und einlagern → bleiben als „eingekauft & eingelagert“ abgehakt stehen
   await einkauf(page, 'Möhren').click();
   await page.getByTestId('store-checked').click();
-  await page.getByTestId('store-confirm').click();
-  await expect(page.getByTestId('covered-item').filter({ hasText: 'Möhren' })).toBeVisible();
-  await expect(einkauf(page, 'Möhren')).toHaveCount(0);
+  await page.getByTestId('store-confirm-inline').click();
+  await expect(page.getByTestId('store-sheet')).toHaveCount(0);
+  await expect(einkauf(page, 'Möhren')).toHaveAttribute('aria-checked', 'true');
+  await expect(einkauf(page, 'Möhren').getByTestId('stored-note')).toBeVisible();
+  await expect(einkauf(page, 'Möhren').getByTestId('shopping-qty')).toHaveText('1,88 kg');
+  await expect(page.getByTestId('covered-item').filter({ hasText: 'Möhren' })).toHaveCount(0);
+  await expect(page.getByTestId('store-checked')).toHaveCount(0);
 
   // Teilweise gedeckt: Speckwürfel-Bedarf 200 g × 6,25 = 1,25 kg, im Lager nur 1 kg
   await zugangBuchen(page, 'Speckwürfel', '1');
@@ -72,6 +79,8 @@ test('Lager: Bestand reduziert Einkaufsliste, Kochen reduziert Bestand', async (
   await expect(lagerZeile(page, 'Kartoffeln').getByTestId('stock-qty')).toHaveText('10,63 kg');
   // Speck: 1 kg vorhanden, 1,25 kg benötigt → nur der Bestand wird abgebucht, nie negativ
   await expect(lagerZeile(page, 'Speckwürfel')).toHaveCount(0);
+  // Eingelagerte Möhren (exakter Bedarf) sind vollständig verbraucht – kein „0 kg“-Rest
+  await expect(lagerZeile(page, 'Möhren')).toHaveCount(0);
 
   // Gekochte Einträge zählen nicht mehr zum Einkaufsbedarf
   await gotoTab(page, 'einkauf');
