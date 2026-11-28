@@ -9,6 +9,7 @@ import { dimensionOf, formatMenge, toBase } from '../../domain/units';
 import { DecimalInput, SearchField, Segmented, Sheet } from '../../ui/components';
 import { toast } from '../../ui/dialogs';
 import { IconPlus } from '../../ui/icons';
+import { LebensmittelSheet } from '../settings/LebensmittelSheet';
 
 export type BuchungsArt = 'zugang' | 'entnahme' | 'inventur';
 
@@ -40,6 +41,7 @@ export function BuchungSheet(props: {
   const [mhd, setMhd] = useState('');
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  const [neuesLm, setNeuesLm] = useState(false);
 
   const treffer = useMemo(() => {
     const s = q.trim().toLocaleLowerCase('de');
@@ -54,13 +56,6 @@ export function BuchungSheet(props: {
     setEinheit(standardEinheit(l, props.bestand));
   };
 
-  const neuAnlegen = async () => {
-    const name = q.trim();
-    if (!name) return;
-    const l: Lebensmittel = { id: uuid(), name, kategorie: 'Sonstiges', basiseinheit: 'g' };
-    await repos().lebensmittel.save(l);
-    waehlen(l);
-  };
 
   const aktuell = lm ? props.bestand.get(positionKey(lm.id, dimensionOf(einheit))) ?? 0 : 0;
   const gueltig = !!lm && menge !== undefined && Number.isFinite(menge) && (art === 'inventur' ? menge >= 0 : menge > 0);
@@ -113,8 +108,19 @@ export function BuchungSheet(props: {
     >
       {!lm ? (
         <>
-          <div class="mb-4">
-            <SearchField value={q} onInput={setQ} placeholder="Lebensmittel suchen" autoFocus />
+          <div class="flex mb-4">
+            <div class="grow">
+              <SearchField value={q} onInput={setQ} placeholder="Lebensmittel suchen" autoFocus />
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary"
+              aria-label="Neues Lebensmittel anlegen"
+              onClick={() => setNeuesLm(true)}
+              data-testid="stock-new-food"
+            >
+              <IconPlus /> Neu
+            </button>
           </div>
           <ul class="list">
             {treffer.map((l) => (
@@ -129,7 +135,7 @@ export function BuchungSheet(props: {
             ))}
             {q.trim() && !treffer.some((l) => l.name.toLocaleLowerCase('de') === q.trim().toLocaleLowerCase('de')) && (
               <li>
-                <button type="button" class="row" onClick={() => void neuAnlegen()}>
+                <button type="button" class="row" onClick={() => setNeuesLm(true)}>
                   <IconPlus style={{ color: 'var(--tint)' }} />
                   <span class="row-main">„{q.trim()}“ als neues Lebensmittel anlegen</span>
                 </button>
@@ -185,6 +191,16 @@ export function BuchungSheet(props: {
             </button>
           )}
         </>
+      )}
+      {neuesLm && (
+        <LebensmittelSheet
+          initial={{ name: q.trim() }}
+          onClose={() => setNeuesLm(false)}
+          onSaved={(l) => {
+            setQ('');
+            waehlen(l);
+          }}
+        />
       )}
     </Sheet>
   );

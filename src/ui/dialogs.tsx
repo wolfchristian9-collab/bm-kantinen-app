@@ -86,7 +86,7 @@ export function DialogHost() {
   return (
     <>
       {current && (
-        <div class="overlay" style={{ alignItems: 'center' }} onClick={(e) => e.target === e.currentTarget && close(false)}>
+        <div class="overlay dialog-overlay" style={{ alignItems: 'center' }} onClick={(e) => e.target === e.currentTarget && close(false)}>
           <div class="alert" role="alertdialog" aria-modal="true" aria-labelledby="alert-title">
             <div class="alert-body">
               <h2 id="alert-title">{current.title}</h2>

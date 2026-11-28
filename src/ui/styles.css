@@ -145,7 +145,6 @@ img {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
 
@@ -1726,4 +1725,41 @@ a.row:active {
 .overlay.keyboard-open .sheet {
   padding-bottom: 0;
   max-height: 100%;
+}
+
+/* iPhone: Zutatenname in eigener Zeile über volle Breite, Menge + Einheit darunter */
+@media (max-width: 599px) {
+  .ing-edit {
+    grid-template-columns: 1fr 1fr var(--tap);
+  }
+  .ing-edit > .autocomplete {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+  .ing-edit > input.input:not(.ing-note) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .ing-edit > select {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .ing-edit .ing-reorder {
+    grid-column: 3;
+    grid-row: 1 / 4;
+  }
+  .ing-edit .ing-note {
+    grid-column: 1 / 3;
+    grid-row: 3;
+  }
+}
+
+/* Bestätigungsdialoge liegen über geöffneten Sheets */
+.overlay.dialog-overlay {
+  z-index: 300;
+}
+/* Solange ein Sheet offen ist, erscheinen Hinweise oben – unten würden sie dessen Schaltflächen verdecken */
+body:has(.overlay) .toast-host {
+  bottom: auto;
+  top: calc(var(--safe-top) + var(--space-3));
 }

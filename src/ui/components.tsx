@@ -1,5 +1,6 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
 import { formatNumber, parseNumber } from '../domain/units';
 import { IconChevronLeft, IconClose, IconMinus, IconPlus, IconSearch } from './icons';
 
@@ -70,7 +71,9 @@ export function Sheet(props: {
       vv.removeEventListener('scroll', update);
     };
   }, []);
-  return (
+  // Als Portal direkt in <body>: Innerhalb des scrollenden Seitenbereichs lag das Sheet auf dem iPhone
+  // unter der Tab-Leiste, die dann die unteren Schaltflächen (z. B. „Entfernen“) verdeckte.
+  return createPortal(
     <div class="overlay" ref={overlayRef} onClick={(e) => e.target === e.currentTarget && props.onClose()}>
       <div class="sheet" role="dialog" aria-modal="true" aria-label={props.title} data-testid={props.testId}>
         <div class="sheet-header">
@@ -83,7 +86,8 @@ export function Sheet(props: {
         <div class="sheet-body">{props.children}</div>
         {props.footer && <div class="sheet-footer">{props.footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

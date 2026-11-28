@@ -28,3 +28,42 @@ for (const fontSize of [17, 23]) {
     }
   });
 }
+
+/** Liegt der Mittelpunkt des Elements oben auf (nicht von Tab-Leiste o. Ä. verdeckt)? */
+async function istAntippbar(el: import('@playwright/test').Locator): Promise<boolean> {
+  return el.evaluate((node) => {
+    const r = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const ok = !!hit && (hit === node || node.contains(hit)) && r.bottom <= window.innerHeight;
+    if (!ok) throw new Error('VERDECKT ' + JSON.stringify({ r: [r.top, r.bottom], ih: window.innerHeight, hit: hit ? hit.outerHTML.slice(0, 200) : null }));
+    return ok;
+  });
+}
+
+for (const quer of [false, true]) {
+  test(`iPhone ${quer ? 'quer' : 'hoch'}: Schaltflächen unten im Sheet sind nicht verdeckt`, async ({ browser }, info) => {
+    test.skip(info.project.name !== 'iphone-webkit', 'nur iPhone');
+    const ctx = await browser.newContext({
+      ...info.project.use,
+      viewport: quer ? { width: 852, height: 393 } : { width: 393, height: 852 },
+      baseURL: info.project.use.baseURL,
+    });
+    const page = await ctx.newPage();
+    await page.goto('./#/wochenplan');
+    await page.getByTestId('day-card').nth(0).getByTestId('add-entry').click();
+    await page.getByTestId('picker-item').first().click();
+    await page.getByTestId('week-entry').first().getByRole('button').first().click();
+    await expect(page.getByTestId('entry-remove')).toBeVisible();
+    await page.waitForTimeout(500); // Einblend-Animation abwarten
+    expect(await istAntippbar(page.getByTestId('entry-remove'))).toBe(true);
+    expect(await istAntippbar(page.getByTestId('entry-save'))).toBe(true);
+    await ctx.close();
+  });
+}
+
+test('iPhone: Zutatenname im Rezept-Editor ist breit genug', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone-webkit', 'nur iPhone');
+  await page.goto('./#/rezepte/neu');
+  const box = await page.getByTestId('ing-name-0').boundingBox();
+  expect(box!.width).toBeGreaterThan(220);
+});

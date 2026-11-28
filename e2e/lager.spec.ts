@@ -95,6 +95,18 @@ test('Lager: Bestand reduziert Einkaufsliste, Kochen reduziert Bestand', async (
   await gotoTab(page, 'lager');
   await expect(lagerZeile(page, 'Kartoffeln').getByTestId('stock-qty')).toHaveText('20 kg');
 
+  // Neues Lebensmittel direkt beim Zugang anlegen (+ Neu) und einlagern
+  await page.getByTestId('stock-add').click();
+  await page.getByTestId('stock-new-food').click();
+  await page.getByTestId('lebensmittel-sheet').getByRole('textbox').first().fill('Rote Linsen');
+  await page.getByTestId('lebensmittel-sheet').getByRole('combobox').first().selectOption('Trockenware');
+  await page.getByTestId('lebensmittel-save').click();
+  await expect(page.getByTestId('lebensmittel-sheet')).toHaveCount(0);
+  await expect(page.getByTestId('stock-booking').getByRole('heading')).toHaveText('Rote Linsen');
+  await page.getByTestId('booking-amount').fill('2,5');
+  await page.getByTestId('stock-booking-save').click();
+  await expect(lagerZeile(page, 'Rote Linsen').getByTestId('stock-qty')).toHaveText('2,5 kg');
+
   // Inventur: Ist-Bestand 12 kg → Korrektur, Verlauf zeigt die Buchungen
   await lagerZeile(page, 'Kartoffeln').click();
   await page.getByTestId('stock-count').click();
