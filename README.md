@@ -22,7 +22,7 @@ Technik und Begründungen: [DECISIONS.md](DECISIONS.md). Mögliche Erweiterungen
 
 In der Einkaufsliste oben auf das Listen-Symbol tippen. Übernommen werden nur die offenen Positionen.
 - **Kopieren & einfügen:** *Liste kopieren* → in Erinnerungen die (gemeinsame) Liste öffnen → *Neue Erinnerung* → *Einfügen*. Jede Zeile wird eine eigene Erinnerung.
-- **Kurzbefehl (ein Tipp):** einmalig einen Kurzbefehl anlegen (Anleitung direkt im Dialog: *Text teilen* bei neuen Zeilen → *Wiederholen mit jedem Objekt* → *Erinnerung hinzufügen* in eure Liste). Danach überträgt *Mit Kurzbefehl übertragen* alles direkt.
+- **Kurzbefehl (ein Tipp):** einmalig einen Kurzbefehl anlegen (Anleitung direkt im Dialog: *Text aufteilen* bei neuen Zeilen → *Mit jedem wiederholen* → *Neue Erinnerung hinzufügen* in eure Liste). Danach überträgt *Mit Kurzbefehl übertragen* alles direkt.
 - **Als Text teilen:** z. B. per Nachrichten.
 
 ---

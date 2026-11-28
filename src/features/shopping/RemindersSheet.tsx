@@ -122,23 +122,26 @@ export function RemindersSheet(props: { zeilen: string[]; titel: string; onClose
         <div class="card mb-4" style={{ padding: 'var(--space-3) var(--space-4)' }}>
           <ol class="small steps-plain">
             <li>
-              App <strong>Kurzbefehle</strong> öffnen → <strong>+</strong> (neuer Kurzbefehl).
+              App <strong>Kurzbefehle</strong> öffnen → oben rechts <strong>+</strong>. Oben auf den Namen tippen und ihn genau so nennen wie im
+              Feld unten (z. B. „BM Einkauf“).
             </li>
             <li>
-              Aktion <strong>„Text teilen“</strong> hinzufügen: Eingabe = <em>Kurzbefehleingabe</em>, teilen bei <em>Neue Zeilen</em>.
+              Unten ins Suchfeld <strong>„aufteilen“</strong> eingeben und die Aktion <strong>„Text aufteilen“</strong> wählen (engl. „Split
+              Text“). Auf das blaue Feld vor „aufteilen“ tippen und <em>Kurzbefehleingabe</em> wählen; „bei“ auf <em>Neue Zeilen</em> lassen.
             </li>
             <li>
-              Aktion <strong>„Wiederholen mit jedem Objekt“</strong> hinzufügen (für das Ergebnis von „Text teilen“).
+              Suchfeld: <strong>„wiederholen“</strong> → Aktion <strong>„Mit jedem wiederholen“</strong> (engl. „Repeat with Each“) darunter
+              einfügen.
             </li>
             <li>
-              Darin die Aktion <strong>„Erinnerung hinzufügen“</strong>: Text = <em>Wiederholungsobjekt</em>, Liste = eure gemeinsame Einkaufsliste.
+              Suchfeld: <strong>„Erinnerung“</strong> → <strong>„Neue Erinnerung hinzufügen“</strong> (engl. „Add New Reminder“) in die
+              Wiederholung ziehen. Als Text <em>Wiederholungsobjekt</em> wählen, als Liste eure gemeinsame Einkaufsliste.
             </li>
             <li>
-              Oben auf den Namen tippen und den Kurzbefehl genau so nennen wie im Feld unten. In den Details „Eingabe empfangen“ auf <em>Text</em>
-              stellen.
+              Fragt der Kurzbefehl nach Eingabe-Typen: <em>Text</em> erlauben. Fertig – „Mit Kurzbefehl übertragen“ startet ihn mit der Liste.
             </li>
           </ol>
-          <p class="small muted" style={{ margin: 'var(--space-2) 0' }}>Je nach iOS-Version heißen die Aktionen leicht anders.</p>
+          <p class="small muted" style={{ margin: 'var(--space-2) 0' }}>Tipp: Aktionen lassen sich am einfachsten über das Suchfeld finden; je nach iOS-Version weichen die Namen leicht ab.</p>
           <label class="field" style={{ marginBottom: 0 }}>
             <span class="field-label">Name des Kurzbefehls</span>
             <input class="input" value={kurzbefehl} onInput={(e) => setKurzbefehl((e.currentTarget as HTMLInputElement).value)} />

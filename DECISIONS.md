@@ -151,5 +151,5 @@ Ursache: Der Inhaltsbereich neben der Seitenleiste ist ein Flex-Element ohne `mi
 
 Eine Web-App kann nicht direkt in die Erinnerungen-App schreiben (keine Web-Schnittstelle, kein Backend gewünscht). Umsetzung daher ohne Server:
 1. **Kopieren & Einfügen:** Die offenen Positionen werden zeilenweise in die Zwischenablage kopiert. Erinnerungen legt beim Einfügen mehrzeiligen Texts je Zeile eine eigene Erinnerung an – das funktioniert auch in einer geteilten Liste.
-2. **Kurzbefehl:** `shortcuts://run-shortcut?name=…&input=text&text=…` startet einen einmalig vom Nutzer angelegten Kurzbefehl (Text bei Zeilenumbrüchen teilen → je Zeile „Erinnerung hinzufügen“ in die gewählte Liste). Der Name ist im Dialog einstellbar.
+2. **Kurzbefehl:** `shortcuts://run-shortcut?name=…&input=text&text=…` startet einen einmalig vom Nutzer angelegten Kurzbefehl („Text aufteilen“ bei neuen Zeilen → „Mit jedem wiederholen“ → „Neue Erinnerung hinzufügen“ in die gewählte Liste). Der Name ist im Dialog einstellbar.
 3. **Teilen als Text** über das System-Teilen-Menü.
