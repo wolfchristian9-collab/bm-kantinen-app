@@ -1,24 +1,24 @@
 /* ============ Design-Tokens ============ */
 :root {
-  color-scheme: light dark;
-  --tint: #1d6b4f;
-  --tint-strong: #155a41;
-  --tint-soft: rgba(29, 107, 79, 0.12);
+  color-scheme: light;
+  --tint: #3399ff; /* CMYK 80/40/0/0 */
+  --tint-strong: #1f7fe0;
+  --tint-soft: rgba(51, 153, 255, 0.12);
   --on-tint: #fff;
   --danger: #d70015;
   --danger-soft: rgba(215, 0, 21, 0.1);
   --warning-bg: #fff4d6;
   --warning-fg: #7a5200;
 
-  --bg: #f2f2f7;
+  --bg: #ffffff;
   --card: #ffffff;
-  --card-2: #f2f2f7;
+  --card-2: #f4f6f9;
   --fill: rgba(118, 118, 128, 0.12);
   --label: #000;
   --label-2: rgba(60, 60, 67, 0.65);
   --label-3: rgba(60, 60, 67, 0.4);
   --separator: rgba(60, 60, 67, 0.22);
-  --bar-bg: rgba(249, 249, 249, 0.94);
+  --bar-bg: rgba(255, 255, 255, 0.96);
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.06);
   --overlay: rgba(0, 0, 0, 0.35);
 
@@ -40,31 +40,6 @@
   --sidebar-w: 240px;
 
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --tint: #3ecf8e;
-    --tint-strong: #5ee0a3;
-    --tint-soft: rgba(62, 207, 142, 0.16);
-    --on-tint: #002614;
-    --danger: #ff453a;
-    --danger-soft: rgba(255, 69, 58, 0.16);
-    --warning-bg: #3a2e05;
-    --warning-fg: #ffd66b;
-
-    --bg: #000;
-    --card: #1c1c1e;
-    --card-2: #2c2c2e;
-    --fill: rgba(118, 118, 128, 0.24);
-    --label: #fff;
-    --label-2: rgba(235, 235, 245, 0.65);
-    --label-3: rgba(235, 235, 245, 0.35);
-    --separator: rgba(84, 84, 88, 0.65);
-    --bar-bg: rgba(22, 22, 24, 0.94);
-    --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-    --overlay: rgba(0, 0, 0, 0.6);
-  }
 }
 
 /* ============ Basis ============ */
@@ -228,6 +203,7 @@ img {
     gap: var(--space-1);
   }
   .sidebar .brand {
+    color: var(--tint);
     font-weight: 700;
     font-size: 1.3rem;
     padding: 0 var(--space-3) var(--space-4);
@@ -266,7 +242,6 @@ img {
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 0.5px solid var(--separator);
-  padding: var(--safe-top) calc(var(--safe-right) + var(--space-3)) 0 calc(var(--safe-left) + var(--space-2));
 }
 
 .page-header-row {
@@ -274,6 +249,9 @@ img {
   align-items: center;
   min-height: 52px;
   gap: var(--space-2);
+  padding: var(--safe-top) calc(var(--safe-right) + var(--space-3)) 0 calc(var(--safe-left) + var(--space-2));
+  background: var(--tint);
+  color: var(--on-tint);
 }
 
 .page-header h1 {
@@ -293,7 +271,23 @@ img {
 }
 
 .page-header-extra {
-  padding: 0 var(--space-2) var(--space-3);
+  padding: var(--space-3) calc(var(--safe-right) + var(--space-3)) var(--space-3) calc(var(--safe-left) + var(--space-3));
+}
+
+/* Buttons auf der blauen Kopfzeile */
+.page-header-row .btn,
+.sheet-header .btn {
+  color: var(--on-tint);
+  background: rgba(255, 255, 255, 0.2);
+}
+.page-header-row .btn-plain,
+.sheet-header .btn-plain {
+  background: transparent;
+}
+.page-header-row .btn-primary,
+.sheet-header .btn-primary {
+  background: #fff;
+  color: var(--tint-strong);
 }
 
 .page-body {
@@ -810,7 +804,8 @@ a.row:active {
   min-height: 56px;
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   border-bottom: 0.5px solid var(--separator);
-  background: var(--bar-bg);
+  background: var(--tint);
+  color: var(--on-tint);
 }
 
 .sheet-header h2 {

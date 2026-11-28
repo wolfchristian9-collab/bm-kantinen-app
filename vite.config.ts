@@ -51,8 +51,8 @@ export default defineConfig({
         scope: base,
         display: 'standalone',
         orientation: 'any',
-        background_color: '#f2f2f7',
-        theme_color: '#1d6b4f',
+        background_color: '#ffffff',
+        theme_color: '#3399ff',
         categories: ['food', 'productivity'],
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },

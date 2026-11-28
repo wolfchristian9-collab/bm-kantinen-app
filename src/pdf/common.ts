@@ -8,8 +8,8 @@ import { formatZeitpunkt } from '../domain/dates';
  */
 
 export const COLORS = {
-  tint: [29, 107, 79] as [number, number, number],
-  tintLight: [232, 243, 238] as [number, number, number],
+  tint: [51, 153, 255] as [number, number, number],
+  tintLight: [234, 244, 255] as [number, number, number],
   text: [20, 20, 20] as [number, number, number],
   muted: [110, 110, 115] as [number, number, number],
   line: [210, 210, 215] as [number, number, number],

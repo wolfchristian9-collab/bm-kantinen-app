@@ -96,7 +96,7 @@ Import mit Vorschau (Anzahl Rezepte/Fotos/Wochen, Datum) und Wahl:
 - `vite-plugin-pwa` (generateSW, Workbox). Precache aller Assets, `navigateFallback: index.html`.
 - `registerType: 'prompt'`: Bei einer neuen Version erscheint unten „Neue Version verfügbar – Jetzt neu laden“. Die App sucht stündlich und beim Zurückkehren in den Vordergrund nach Updates.
 - Icons werden aus `public/logo.svg` mit `@vite-pwa/assets-generator` erzeugt (`npm run icons`): 64/192/512, maskable 512, apple-touch-icon 180, favicon.
-- Startbildschirm: `background_color`/`theme_color` im Manifest plus Inline-Hintergrundfarbe in `index.html` (hell/dunkel). Auf gerätespezifische `apple-touch-startup-image`-Dateien wird verzichtet: Für alle iPhone- und iPad-Größen wären es mehrere MB im Offline-Paket.
+- Startbildschirm: `background_color`/`theme_color` im Manifest plus Inline-Hintergrundfarbe in `index.html` (weiß). Auf gerätespezifische `apple-touch-startup-image`-Dateien wird verzichtet: Für alle iPhone- und iPad-Größen wären es mehrere MB im Offline-Paket.
 - Installierbarkeit wird im E2E-Test über Chromium (`Page.getInstallabilityErrors`) geprüft. Lighthouse hat seine PWA-Kategorie entfernt, der Test prüft dieselben Kriterien: Manifest mit Name, Icons 192/512, `display: standalone`, Service Worker mit Fetch-Handler.
 
 ## 11. Tests
@@ -113,3 +113,8 @@ Import mit Vorschau (Anzahl Rezepte/Fotos/Wochen, Datum) und Wahl:
 Laufzeit: `preact` (MIT), `dexie` (Apache-2.0), `jspdf` (MIT), `jspdf-autotable` (MIT), `workbox-*` (MIT, über vite-plugin-pwa).
 Entwicklung: `vite` (MIT), `typescript` (Apache-2.0), `vitest` (MIT), `@playwright/test` (Apache-2.0), `pdfjs-dist` (Apache-2.0), `fake-indexeddb` (Apache-2.0), `sharp` (Apache-2.0), `eslint` (MIT), `typescript-eslint` (MIT), `vite-plugin-pwa` (MIT), `@vite-pwa/assets-generator` (MIT).
 TypeScript ist auf 6.0.x gesetzt, weil `typescript-eslint` TypeScript 7 noch nicht unterstützt.
+
+## Farbschema (Änderung auf Wunsch)
+
+- Hintergrund durchgehend weiß, kein automatischer Dunkelmodus mehr (`color-scheme: light`).
+- Hausfarbe CMYK 80/40/0/0, umgerechnet nach RGB **#3399FF**. Verwendet für Kopfzeilen (weiße Schrift), Akzente, Tab-Symbole, App-Icon, Manifest-`theme_color` und die Akzentfarbe der PDFs.
