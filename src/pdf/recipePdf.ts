@@ -56,8 +56,9 @@ export async function createRecipePdf(
       }
       doc.addImage(data, 'JPEG', MARGIN, y, w, h, undefined, 'MEDIUM');
       y += h + 6;
-    } catch {
+    } catch (e) {
       // Foto nicht lesbar – PDF ohne Foto erzeugen
+      console.warn('Foto konnte nicht ins PDF übernommen werden', e);
     }
   }
 

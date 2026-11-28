@@ -87,8 +87,8 @@ export function RecipeDetailPage({ id }: { id: string }) {
       title={rezept.titel}
       back={{ label: 'Rezepte', onClick: () => goBack('/rezepte') }}
       actions={
-        <button type="button" class="btn btn-plain" onClick={() => navigate(`/rezepte/${rezept.id}/bearbeiten`)} data-testid="edit-recipe">
-          <IconEdit /> <span>Bearbeiten</span>
+        <button type="button" class="btn btn-plain" onClick={() => navigate(`/rezepte/${rezept.id}/bearbeiten`)} data-testid="edit-recipe" aria-label="Bearbeiten">
+          <IconEdit /> <span class="hide-narrow">Bearbeiten</span>
         </button>
       }
     >
@@ -97,6 +97,7 @@ export function RecipeDetailPage({ id }: { id: string }) {
           {fotoUrl ? (
             <img class="hero" src={fotoUrl} alt={`Foto: ${rezept.titel}`} data-testid="recipe-photo" />
           ) : null}
+          <h2 class="large-title">{rezept.titel}</h2>
           <div class="meta-line">
             <span class="badge">{rezept.kategorie}</span>
             {rezept.tags.map((t) => (

@@ -266,7 +266,7 @@ img {
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 0.5px solid var(--separator);
-  padding: var(--safe-top) calc(var(--safe-right) + var(--space-2)) 0 calc(var(--safe-left) + var(--space-2));
+  padding: var(--safe-top) calc(var(--safe-right) + var(--space-3)) 0 calc(var(--safe-left) + var(--space-2));
 }
 
 .page-header-row {
@@ -1559,4 +1559,21 @@ a.row:active {
 .grow {
   flex: 1;
   min-width: 0;
+}
+
+.photo-edit .row-thumb {
+  background: var(--fill);
+}
+
+.large-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: var(--space-1);
+}
+
+@media (max-width: 520px) {
+  .hide-narrow {
+    display: none;
+  }
 }
