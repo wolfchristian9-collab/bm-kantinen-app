@@ -13,7 +13,7 @@ Technik und Begründungen: [DECISIONS.md](DECISIONS.md). Mögliche Erweiterungen
 
 ### Lager im Alltag
 
-1. **Einlagern:** Tab *Lager* → *Zugang*, oder in der Einkaufsliste gekaufte Positionen abhaken → *Abgehakte einlagern*.
+1. **Einlagern:** Tab *Lager* → *Zugang*, oder in der Einkaufsliste gekaufte Positionen abhaken → *Abgehakte einlagern*. Auch zusätzliche Positionen („2 Kisten Wasser“) lassen sich so einlagern: Menge und Einheit werden aus dem Text erkannt, unbekannte Lebensmittel werden dabei angelegt (Kategorie „Sonstiges“).
 2. **Planen:** Die Einkaufsliste zieht vorhandene Bestände automatisch ab (Schalter oben in der Liste). Vollständig gedeckte Zutaten stehen unter „Aus dem Lager gedeckt“.
 3. **Kochen:** Im Wochenplan auf das Gericht tippen → *Als gekocht markieren* (oder am Rezept *Heute gekocht*). Die Zutaten werden für die eingetragene Personenzahl aus dem Lager abgebucht. Versehen? *Rückgängig*.
 4. **Inventur:** Im Lager auf ein Lebensmittel tippen → *Inventur* → gezählten Bestand eingeben.

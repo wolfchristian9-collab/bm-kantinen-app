@@ -180,3 +180,34 @@ test('Einkaufsliste in Erinnerungen übernehmen (Text je Zeile, ohne Erledigtes)
   await page.getByTestId('reminders-copy').click();
   await expect(page.getByTestId('reminders-copy')).toContainText('Kopiert');
 });
+
+test('Zusätzliche Positionen: gekauft → ins Lager (vorhandenes und neues Lebensmittel)', async ({ page }) => {
+  await page.goto('./');
+  await gotoTab(page, 'wochenplan');
+  await page.getByTestId('day-card').nth(0).getByTestId('add-entry').click();
+  await page.getByTestId('recipe-picker').getByRole('searchbox').fill('Kartoffelsuppe');
+  await page.getByTestId('picker-item').first().click();
+  await gotoTab(page, 'einkauf');
+  for (const t of ['2 Kisten Mineralwasser', '1,5 kg Zitronen']) {
+    await page.getByTestId('extra-input').fill(t);
+    await page.getByTestId('extra-input').press('Enter');
+  }
+  const extra = (t: string) => page.getByTestId('extra-item').filter({ hasText: t });
+  await extra('Mineralwasser').click();
+  await extra('Zitronen').click();
+  await expect(page.getByTestId('store-checked')).toContainText('(2)');
+  await page.getByTestId('store-checked').click();
+
+  const zeilen = page.getByTestId('store-extra');
+  await expect(zeilen.filter({ hasText: 'Mineralwasser' }).getByTestId('store-extra-hint')).toContainText('neues Lebensmittel');
+  await expect(zeilen.filter({ hasText: 'Zitronen' }).getByTestId('store-extra-hint')).toContainText('→ Zitronen');
+  await expect(zeilen.filter({ hasText: 'Zitronen' }).getByTestId('store-extra-unit')).toHaveValue('kg');
+  await page.getByTestId('store-confirm-inline').click();
+  await expect(page.getByTestId('store-sheet')).toHaveCount(0);
+  await expect(extra('Mineralwasser').getByTestId('stored-note')).toBeVisible();
+  await expect(page.getByTestId('store-checked')).toHaveCount(0);
+
+  await gotoTab(page, 'lager');
+  await expect(lagerZeile(page, 'Mineralwasser').getByTestId('stock-qty')).toHaveText('2 Stück');
+  await expect(lagerZeile(page, 'Zitronen').getByTestId('stock-qty')).toContainText('1,5');
+});

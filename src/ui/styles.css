@@ -376,6 +376,11 @@ img {
   flex-wrap: wrap;
 }
 
+/* nebeneinander nur, wenn beide Beschriftungen passen – sonst untereinander (iPhone) */
+.btn-row > .btn.grow {
+  flex: 1 1 14rem;
+}
+
 /* ============ Listen & Karten ============ */
 .card {
   background: var(--card);
@@ -1794,4 +1799,28 @@ body:has(.tabbar) .overlay:not(.dialog-overlay) .sheet {
 }
 .steps-plain li + li {
   margin-top: var(--space-1);
+}
+
+/* Zusätzliche Einkaufspositionen beim Einlagern: Lebensmittel, Menge, Einheit */
+.extra-store-row {
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.extra-store-row > .row {
+  border-bottom: 0;
+}
+
+.extra-store-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.extra-store-fields > .input:first-child {
+  grid-column: 1 / -1;
+}
+
+.extra-store-fields .qty-input {
+  width: auto;
 }

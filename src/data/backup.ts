@@ -10,6 +10,7 @@ import type {
   Rezept,
   Wochenplan,
 } from '../domain/types';
+import { KATEGORIE_UMBENENNUNGEN } from '../domain/types';
 
 export const BACKUP_APP_ID = 'bm-kantinen-app';
 export const BACKUP_FORMAT = 1;
@@ -88,7 +89,11 @@ export function parseBackup(json: string): BackupDatei {
     exportiertAm: typeof b.exportiertAm === 'string' ? b.exportiertAm : '',
     daten: {
       lebensmittel: d.lebensmittel,
-      rezepte: d.rezepte.map((r) => ({ ...r, tags: isArray(r.tags) ? r.tags : [] })),
+      rezepte: d.rezepte.map((r) => ({
+        ...r,
+        tags: isArray(r.tags) ? r.tags : [],
+        kategorie: KATEGORIE_UMBENENNUNGEN[r.kategorie] ?? r.kategorie,
+      })),
       fotos: d.fotos,
       wochenplaene: d.wochenplaene,
       einstellungen: d.einstellungen ?? null,

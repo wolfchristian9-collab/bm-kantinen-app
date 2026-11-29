@@ -8,6 +8,7 @@ import type {
   Rezept,
   Wochenplan,
 } from '../domain/types';
+import { KATEGORIE_UMBENENNUNGEN } from '../domain/types';
 
 /**
  * Gespeicherte Form eines Fotos. Bilddaten werden als ArrayBuffer + MIME-Typ abgelegt
@@ -31,6 +32,7 @@ export const DB_NAME = 'bm-kantine';
  *            Migration: Rezepte erhalten garantiert ein `tags`-Array, Lebensmittel-Namen werden getrimmt.
  * Version 3: Lagerverwaltung und Statistik – Tabelle `kochprotokoll`, Index `bezugKochId` an
  *            `lagerbewegungen`; Rezepte erhalten das Feld `favorit` (Migration: false).
+ * Version 4: keine Strukturänderung; Rezeptkategorie „Dessert“ heißt jetzt „Nachtisch“.
  */
 export const SCHEMA_V1 = {
   lebensmittel: 'id, name, kategorie',
@@ -52,7 +54,7 @@ export const SCHEMA_V3 = {
   kochprotokoll: 'id, rezeptId, datum, wochenplanEintragId',
 } as const;
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 export class KantineDB extends Dexie {
   lebensmittel!: Table<Lebensmittel, string>;
@@ -91,6 +93,17 @@ export class KantineDB extends Dexie {
           .toCollection()
           .modify((r: Partial<Rezept>) => {
             if (typeof r.favorit !== 'boolean') r.favorit = false;
+          });
+      });
+    this.version(4)
+      .stores(SCHEMA_V3)
+      .upgrade(async (tx) => {
+        await tx
+          .table('rezepte')
+          .toCollection()
+          .modify((r: Rezept) => {
+            const neu = KATEGORIE_UMBENENNUNGEN[r.kategorie];
+            if (neu) r.kategorie = neu;
           });
       });
   }

@@ -95,7 +95,7 @@ export const REZEPT_KATEGORIEN = [
   'Beilage',
   'Suppe',
   'Salat',
-  'Dessert',
+  'Nachtisch',
   'Frühstück',
   'Snack',
 ] as const;
@@ -116,9 +116,13 @@ export interface MahlzeitSlot {
 export const ALLE_SLOTS: readonly MahlzeitSlot[] = [
   { id: 'fruehstueck', name: 'Frühstück' },
   { id: 'mittagessen', name: 'Mittagessen' },
+  // interne ID bleibt „dessert“ (gespeicherte Wochenpläne), angezeigt wird „Kaffee“
+  { id: 'dessert', name: 'Kaffee' },
   { id: 'abendessen', name: 'Abendessen' },
-  { id: 'dessert', name: 'Dessert' },
 ];
+
+/** Frühere Namen von Rezeptkategorien → aktueller Name (Migration und Sicherungs-Import). */
+export const KATEGORIE_UMBENENNUNGEN: Readonly<Record<string, string>> = { Dessert: 'Nachtisch' };
 
 export interface WochenplanEintrag {
   id: ID;
@@ -163,6 +167,8 @@ export interface Zusatzposition {
   id: ID;
   text: string;
   erledigt: boolean;
+  /** Über „Abgehakte einlagern“ ins Lager gebucht */
+  eingelagert?: boolean;
 }
 
 export interface Einkaufsstatus {

@@ -72,7 +72,7 @@ describe('DB-Migrationen', () => {
     db.close();
   });
 
-  it('migriert Schema v2 → v3 (Kochprotokoll, Favoriten-Feld) ohne Datenverlust', async () => {
+  it('migriert Schema v2 → aktuell (Kochprotokoll, Favoriten-Feld, Dessert → Nachtisch) ohne Datenverlust', async () => {
     const name = freshName();
     const v2 = new Dexie(name);
     v2.version(1).stores(SCHEMA_V1);
@@ -81,13 +81,18 @@ describe('DB-Migrationen', () => {
     await v2.table('rezepte').put({
       id: 'r1', titel: 'Alt', kategorie: 'Suppe', tags: [], basisPortionen: 4, zutaten: [], schritte: [], erstelltAm: 'x', geaendertAm: 'x',
     });
+    await v2.table('rezepte').put({
+      id: 'r2', titel: 'Pudding', kategorie: 'Dessert', tags: [], basisPortionen: 4, zutaten: [], schritte: [], erstelltAm: 'x', geaendertAm: 'x',
+    });
     await v2.table('lagerbewegungen').put({ id: 'b1', lebensmittelId: 'l1', typ: 'einkauf', menge: 5, einheit: 'kg', datum: '2026-11-28' });
     v2.close();
 
     const db = new KantineDB(name);
     await db.open();
-    expect(db.verno).toBe(3);
+    expect(db.verno).toBe(CURRENT_SCHEMA_VERSION);
     expect((await db.rezepte.get('r1'))?.favorit).toBe(false);
+    expect((await db.rezepte.get('r1'))?.kategorie).toBe('Suppe');
+    expect((await db.rezepte.get('r2'))?.kategorie).toBe('Nachtisch');
     expect(await db.lagerbewegungen.count()).toBe(1);
     expect(db.tables.map((t) => t.name)).toContain('kochprotokoll');
     db.close();

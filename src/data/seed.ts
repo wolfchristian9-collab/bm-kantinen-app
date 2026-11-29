@@ -142,7 +142,7 @@ const REZEPTE: RezeptSeed[] = [
   },
   {
     titel: 'Apfelstrudel',
-    kategorie: 'Dessert',
+    kategorie: 'Nachtisch',
     tags: ['Süß', 'Vegetarisch'],
     basisPortionen: 12,
     zubereitungszeit: 70,

@@ -3,7 +3,7 @@ import Dexie from 'dexie';
 import { KantineDB } from '../../src/data/db';
 import { createRepositories } from '../../src/data';
 import { seedIfNeeded } from '../../src/data/seed';
-import { arrayBufferToBase64, base64ToArrayBuffer } from '../../src/data/backup';
+import { arrayBufferToBase64, base64ToArrayBuffer, parseBackup } from '../../src/data/backup';
 
 const names: string[] = [];
 let c = 0;
@@ -96,6 +96,19 @@ describe('Backup', () => {
     const plan = await ziel.wochenplaene.getByStartdatum('2026-11-23');
     expect(plan?.id).toBe(zPlan.id);
     expect(plan?.eintraege.map((e) => e.id).sort()).toEqual(['q1', 'z1']);
+  });
+
+  it('alte Sicherungen: Kategorie „Dessert“ wird zu „Nachtisch“', () => {
+    const r = (id: string, kategorie: string) => ({ id, titel: id, kategorie, tags: [], basisPortionen: 1, zutaten: [], schritte: [], erstelltAm: 'x', geaendertAm: 'x' });
+    const b = parseBackup(
+      JSON.stringify({
+        app: 'bm-kantinen-app',
+        format: 1,
+        schemaVersion: 3,
+        daten: { lebensmittel: [], rezepte: [r('a', 'Dessert'), r('b', 'Kuchen & Torten')], fotos: [], wochenplaene: [], einkaufsstatus: [] },
+      }),
+    );
+    expect(b.daten.rezepte.map((x) => x.kategorie)).toEqual(['Nachtisch', 'Kuchen & Torten']);
   });
 
   it('weist fremde Dateien ab', () => {

@@ -10,7 +10,8 @@ import {
   type EinkaufsKategorie,
   type EinkaufsPosition,
 } from '../../domain/shopping';
-import { LEBENSMITTEL_KATEGORIEN, type Einheit, type Einkaufsstatus, type Lagerbewegung } from '../../domain/types';
+import { EINHEITEN, LEBENSMITTEL_KATEGORIEN, type Einheit, type Einkaufsstatus, type Lagerbewegung, type Lebensmittel, type Zusatzposition } from '../../domain/types';
+import { basiseinheitFuer, parseZusatz } from '../../domain/zusatz';
 import { DecimalInput, EmptyState, Page, Sheet, Spinner, Toggle } from '../../ui/components';
 import { confirmDialog, toast } from '../../ui/dialogs';
 import { useQuery } from '../../ui/hooks';
@@ -97,7 +98,7 @@ export function ShoppingPage({ montag }: { montag: string }) {
   );
   const [neu, setNeu] = useState('');
   const [hide, setHide] = useState(loadHide);
-  const [einlagern, setEinlagern] = useState<EinkaufsPosition[] | null>(null);
+  const [einlagern, setEinlagern] = useState<{ positionen: EinkaufsPosition[]; zusatz: Zusatzposition[] } | null>(null);
   const [erinnerungen, setErinnerungen] = useState(false);
   const share = useFileShare();
 
@@ -111,6 +112,8 @@ export function ShoppingPage({ montag }: { montag: string }) {
   if (!data) return <Page title="Einkauf"><p>Fehler beim Laden.</p></Page>;
   const { settings, plan, gruppen, status, gedeckt, lagerAn } = data;
   const abgehaktePositionen = gruppen.flatMap((g) => g.positionen).filter((p) => abgehakt.has(p.key) && !p.eingelagert);
+  const abgehakteZusatz = status.zusatzpositionen.filter((z) => z.erledigt && !z.eingelagert);
+  const anzahlEinlagerbar = abgehaktePositionen.length + abgehakteZusatz.length;
 
   const saveStatus = async (fn: (s: Einkaufsstatus) => Einkaufsstatus) => {
     const p = plan ?? (await repos().wochenplaene.getOrCreate(montag));
@@ -144,7 +147,7 @@ export function ShoppingPage({ montag }: { montag: string }) {
 
   const zuruecksetzen = async () => {
     if (!(await confirmDialog({ title: 'Alle Häkchen entfernen?', confirmLabel: 'Zurücksetzen' }))) return;
-    await saveStatus((s) => ({ ...s, abgehakt: [], zusatzpositionen: s.zusatzpositionen.map((z) => ({ ...z, erledigt: false })) }));
+    await saveStatus((s) => ({ ...s, abgehakt: [], zusatzpositionen: s.zusatzpositionen.map((z) => (z.eingelagert ? z : { ...z, erledigt: false })) }));
   };
 
   const pdf = () =>
@@ -300,15 +303,27 @@ export function ShoppingPage({ montag }: { montag: string }) {
                     class={`check-row ${z.erledigt ? 'checked' : ''}`}
                     role="checkbox"
                     aria-checked={z.erledigt}
-                    onClick={() =>
+                    data-testid="extra-item"
+                    onClick={() => {
+                      if (z.eingelagert) {
+                        toast(`${z.text} ist bereits eingekauft und eingelagert. Korrekturen bitte im Lager buchen.`);
+                        return;
+                      }
                       void saveStatus((s) => ({
                         ...s,
                         zusatzpositionen: s.zusatzpositionen.map((x) => (x.id === z.id ? { ...x, erledigt: !x.erledigt } : x)),
-                      }))
-                    }
+                      }));
+                    }}
                   >
                     <span class="checkbox">{z.erledigt && <IconCheck />}</span>
-                    <span class="row-title">{z.text}</span>
+                    <span class="row-main">
+                      <span class="row-title">{z.text}</span>
+                      {z.eingelagert && (
+                        <span class="row-sub stored-note" style={{ display: 'block' }} data-testid="stored-note">
+                          Eingekauft &amp; eingelagert
+                        </span>
+                      )}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -365,26 +380,33 @@ export function ShoppingPage({ montag }: { montag: string }) {
         </section>
       )}
 
-      {abgehaktePositionen.length > 0 && (
-        <button type="button" class="btn btn-primary btn-block mb-4" onClick={() => setEinlagern(abgehaktePositionen)} data-testid="store-checked">
-          <IconBox /> Abgehakte einlagern ({abgehaktePositionen.length})
+      {anzahlEinlagerbar > 0 && (
+        <button
+          type="button"
+          class="btn btn-primary btn-block mb-4"
+          onClick={() => setEinlagern({ positionen: abgehaktePositionen, zusatz: abgehakteZusatz })}
+          data-testid="store-checked"
+        >
+          <IconBox /> Abgehakte einlagern ({anzahlEinlagerbar})
         </button>
       )}
-      {(abgehaktePositionen.length > 0 || status.zusatzpositionen.some((z) => z.erledigt)) && (
+      {(abgehaktePositionen.length > 0 || status.zusatzpositionen.some((z) => z.erledigt && !z.eingelagert)) && (
         <button type="button" class="btn btn-block" onClick={() => void zuruecksetzen()}>
           Alle Häkchen zurücksetzen
         </button>
       )}
       {einlagern && (
         <EinlagernSheet
-          positionen={einlagern}
+          positionen={einlagern.positionen}
+          zusatz={einlagern.zusatz}
           onClose={() => setEinlagern(null)}
-          onDone={(keys) => {
+          onDone={(keys, zusatzIds) => {
             setEinlagern(null);
             void saveStatus((s) => ({
               ...s,
               abgehakt: s.abgehakt.filter((k) => !keys.includes(k)),
               eingelagert: [...new Set([...(s.eingelagert ?? []), ...keys])],
+              zusatzpositionen: s.zusatzpositionen.map((z) => (zusatzIds.includes(z.id) ? { ...z, erledigt: true, eingelagert: true } : z)),
             }));
           }}
         />
@@ -401,65 +423,190 @@ export function ShoppingPage({ montag }: { montag: string }) {
   );
 }
 
-/** Abgehakte (eingekaufte) Positionen als Zugang ins Lager buchen; Mengen sind änderbar. */
-function EinlagernSheet(props: { positionen: EinkaufsPosition[]; onClose: () => void; onDone: (keys: string[]) => void }) {
+interface ZusatzZeile {
+  id: string;
+  text: string;
+  aktiv: boolean;
+  name: string;
+  menge: number | undefined;
+  einheit: Einheit;
+}
+
+const gleicherName = (a: string, b: string) => a.trim().toLocaleLowerCase('de') === b.trim().toLocaleLowerCase('de');
+
+/**
+ * Abgehakte (eingekaufte) Positionen als Zugang ins Lager buchen; Mengen sind änderbar.
+ * Zusätzliche Freitext-Positionen werden einem Lebensmittel zugeordnet („2 Kisten Wasser“ → Wasser, 2 Stück);
+ * gibt es das Lebensmittel noch nicht, wird es beim Einlagern angelegt.
+ */
+function EinlagernSheet(props: {
+  positionen: EinkaufsPosition[];
+  zusatz: Zusatzposition[];
+  onClose: () => void;
+  onDone: (keys: string[], zusatzIds: string[]) => void;
+}) {
+  const { data: lebensmittel } = useQuery(() => repos().lebensmittel.list(), [], ['lebensmittel']);
   const [mengen, setMengen] = useState<Record<string, number | undefined>>(() =>
     Object.fromEntries(props.positionen.map((p) => [p.key, p.anzeigeMenge])),
   );
   const [aktiv, setAktiv] = useState<Record<string, boolean>>(() => Object.fromEntries(props.positionen.map((p) => [p.key, true])));
+  const [zusatz, setZusatz] = useState<ZusatzZeile[]>(() =>
+    props.zusatz.map((z) => {
+      const a = parseZusatz(z.text);
+      return { id: z.id, text: z.text, aktiv: true, name: a.name, menge: a.menge ?? 1, einheit: a.einheit ?? 'Stück' };
+    }),
+  );
+  const [busy, setBusy] = useState(false);
   const auswahl = props.positionen.filter((p) => aktiv[p.key] && (mengen[p.key] ?? 0) > 0);
+  const zusatzAuswahl = zusatz.filter((z) => z.aktiv && z.name.trim() && (z.menge ?? 0) > 0);
+  const anzahl = auswahl.length + zusatzAuswahl.length;
+  const vorhanden = (name: string): Lebensmittel | undefined => lebensmittel?.find((l) => gleicherName(l.name, name));
+  const setZeile = (id: string, patch: Partial<ZusatzZeile>) => setZusatz((zs) => zs.map((z) => (z.id === id ? { ...z, ...patch } : z)));
 
   const buchen = async () => {
-    const datum = new Date().toISOString();
-    const list: Lagerbewegung[] = auswahl.map((p) => {
-      const unveraendert = mengen[p.key] === p.anzeigeMenge;
-      return {
-        id: uuid(),
-        lebensmittelId: p.lebensmittelId,
-        typ: 'einkauf',
-        // unveränderte Menge exakt (ungerundet) buchen, damit nach dem Kochen kein Rundungsrest bleibt
-        menge: unveraendert ? p.mengeBasis : mengen[p.key] ?? 0,
-        einheit: unveraendert ? buchungsEinheit(p.dimension) : ((p.anzeigeEinheit || buchungsEinheit(p.dimension)) as Einheit),
-        datum,
-        notiz: 'Einkaufsliste',
-      };
-    });
-    await repos().lager.buchenMehrere(list);
-    toast(`${list.length} ${list.length === 1 ? 'Position' : 'Positionen'} eingelagert`);
-    props.onDone(auswahl.map((p) => p.key));
+    if (busy || anzahl === 0) return;
+    setBusy(true);
+    try {
+      const datum = new Date().toISOString();
+      const list: Lagerbewegung[] = auswahl.map((p) => {
+        const unveraendert = mengen[p.key] === p.anzeigeMenge;
+        return {
+          id: uuid(),
+          lebensmittelId: p.lebensmittelId,
+          typ: 'einkauf',
+          // unveränderte Menge exakt (ungerundet) buchen, damit nach dem Kochen kein Rundungsrest bleibt
+          menge: unveraendert ? p.mengeBasis : mengen[p.key] ?? 0,
+          einheit: unveraendert ? buchungsEinheit(p.dimension) : ((p.anzeigeEinheit || buchungsEinheit(p.dimension)) as Einheit),
+          datum,
+          notiz: 'Einkaufsliste',
+        };
+      });
+      let neuAngelegt = 0;
+      for (const z of zusatzAuswahl) {
+        const name = z.name.trim();
+        let lm = await repos().lebensmittel.findByName(name);
+        if (!lm) {
+          lm = { id: uuid(), name, kategorie: 'Sonstiges', basiseinheit: basiseinheitFuer(z.einheit) };
+          await repos().lebensmittel.save(lm);
+          neuAngelegt++;
+        }
+        list.push({
+          id: uuid(),
+          lebensmittelId: lm.id,
+          typ: 'einkauf',
+          menge: z.menge ?? 0,
+          einheit: z.einheit,
+          datum,
+          notiz: gleicherName(z.text, name) ? 'Einkaufsliste' : `Einkaufsliste: ${z.text}`,
+        });
+      }
+      await repos().lager.buchenMehrere(list);
+      toast(
+        `${list.length} ${list.length === 1 ? 'Position' : 'Positionen'} eingelagert` +
+          (neuAngelegt ? ` (${neuAngelegt} ${neuAngelegt === 1 ? 'Lebensmittel' : 'Lebensmittel'} neu angelegt)` : ''),
+      );
+      props.onDone(
+        auswahl.map((p) => p.key),
+        zusatzAuswahl.map((z) => z.id),
+      );
+    } finally {
+      setBusy(false);
+    }
   };
+
+  const knopf = (testId: string, label: string, extraClass = '') => (
+    <button
+      type="button"
+      class={`btn btn-primary btn-block ${extraClass}`}
+      disabled={anzahl === 0 || busy}
+      onClick={() => void buchen()}
+      data-testid={testId}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <Sheet
       title="Ins Lager buchen"
       onClose={props.onClose}
       testId="store-sheet"
-      footer={
-        <button type="button" class="btn btn-primary btn-block" disabled={auswahl.length === 0} onClick={() => void buchen()} data-testid="store-confirm">
-          {auswahl.length} {auswahl.length === 1 ? 'Position' : 'Positionen'} einlagern
-        </button>
-      }
+      footer={knopf('store-confirm', `${anzahl} ${anzahl === 1 ? 'Position' : 'Positionen'} einlagern`)}
     >
       <p class="small muted mb-4">Gekaufte Mengen prüfen und bei Bedarf anpassen. Die Positionen bleiben danach als „eingekauft &amp; eingelagert“ abgehakt in der Liste.</p>
-      <ul class="list">
-        {props.positionen.map((p) => (
-          <li key={p.key} class="row">
-            <Toggle checked={!!aktiv[p.key]} label={`${p.name} einlagern`} onChange={(v) => setAktiv({ ...aktiv, [p.key]: v })} />
-            <span class="row-main row-title">{p.name}</span>
-            <DecimalInput
-              class="qty-input"
-              value={mengen[p.key]}
-              label={`Menge ${p.name}`}
-              onChange={(v) => setMengen({ ...mengen, [p.key]: v })}
-            />
-            <span class="muted" style={{ minWidth: '2.5em' }}>{p.anzeigeEinheit}</span>
-          </li>
-        ))}
-      </ul>
+      {props.positionen.length > 0 && (
+        <ul class="list">
+          {props.positionen.map((p) => (
+            <li key={p.key} class="row">
+              <Toggle checked={!!aktiv[p.key]} label={`${p.name} einlagern`} onChange={(v) => setAktiv({ ...aktiv, [p.key]: v })} />
+              <span class="row-main row-title">{p.name}</span>
+              <DecimalInput class="qty-input" value={mengen[p.key]} label={`Menge ${p.name}`} onChange={(v) => setMengen({ ...mengen, [p.key]: v })} />
+              <span class="muted" style={{ minWidth: '2.5em' }}>{p.anzeigeEinheit}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {zusatz.length > 0 && (
+        <>
+          <h3 class="section-title" style={{ paddingLeft: 0 }}>Zusätzlich gekauft</h3>
+          <datalist id="einlagern-lm-namen">
+            {(lebensmittel ?? []).map((l) => (
+              <option key={l.id} value={l.name} />
+            ))}
+          </datalist>
+          <ul class="list">
+            {zusatz.map((z) => {
+              const lm = vorhanden(z.name);
+              return (
+                <li key={z.id} class="extra-store-row" data-testid="store-extra">
+                  <div class="row">
+                    <Toggle checked={z.aktiv} label={`${z.text} einlagern`} onChange={(v) => setZeile(z.id, { aktiv: v })} />
+                    <span class="row-main">
+                      <span class="row-title">{z.text}</span>
+                      <span class="row-sub" style={{ display: 'block' }} data-testid="store-extra-hint">
+                        {!z.name.trim()
+                          ? 'Bitte Lebensmittel angeben'
+                          : lm
+                            ? `→ ${lm.name} (${lm.kategorie})`
+                            : `→ „${z.name.trim()}“ wird als neues Lebensmittel angelegt`}
+                      </span>
+                    </span>
+                  </div>
+                  {z.aktiv && (
+                    <div class="extra-store-fields">
+                      <input
+                        class="input"
+                        list="einlagern-lm-namen"
+                        value={z.name}
+                        aria-label={`Lebensmittel für ${z.text}`}
+                        placeholder="Lebensmittel"
+                        data-testid="store-extra-name"
+                        onInput={(e) => setZeile(z.id, { name: (e.currentTarget as HTMLInputElement).value })}
+                      />
+                      <DecimalInput class="qty-input" value={z.menge} label={`Menge ${z.text}`} onChange={(v) => setZeile(z.id, { menge: v })} />
+                      <select
+                        class="select"
+                        value={z.einheit}
+                        aria-label={`Einheit ${z.text}`}
+                        data-testid="store-extra-unit"
+                        onChange={(e) => setZeile(z.id, { einheit: (e.currentTarget as HTMLSelectElement).value as Einheit })}
+                      >
+                        {EINHEITEN.map((e) => (
+                          <option key={e} value={e}>
+                            {e}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
       {/* zusätzlich am Listenende – auf dem iPhone ohne Scrollen zur Fußleiste erreichbar */}
-      <button type="button" class="btn btn-primary btn-block mt-4" disabled={auswahl.length === 0} onClick={() => void buchen()} data-testid="store-confirm-inline">
-        Einlagern
-      </button>
+      {knopf('store-confirm-inline', 'Einlagern', 'mt-4')}
     </Sheet>
   );
 }

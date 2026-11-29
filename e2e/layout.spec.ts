@@ -86,3 +86,22 @@ test('iPhone: Lager-Dialoge – Zugang und Buchen sind nicht verdeckt', async ({
   const tabbar = await page.locator('.tabbar').boundingBox();
   expect(sheet!.y + sheet!.height).toBeLessThanOrEqual(tabbar!.y + 0.5);
 });
+
+test('Sicherungs-Buttons: Beschriftung passt in den Button', async ({ page }) => {
+  await page.goto('./#/einstellungen');
+  await expect(page.getByTestId('backup-export')).toBeVisible();
+  for (const b of await page.locator('.btn-row > .btn').all()) {
+    const ok = await b.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+    expect(ok).toBe(true);
+  }
+});
+
+test('Mahlzeiten: Kaffee steht zwischen Mittagessen und Abendessen', async ({ page }) => {
+  await page.goto('./#/einstellungen');
+  await expect(page.getByText('Kaffee', { exact: true })).toBeVisible();
+  const text = await page.locator('main').innerText();
+  const i = (s: string) => text.indexOf(s);
+  expect(i('Kaffee')).toBeGreaterThan(i('Mittagessen'));
+  expect(i('Kaffee')).toBeLessThan(i('Abendessen'));
+  expect(text).not.toContain('Dessert');
+});
