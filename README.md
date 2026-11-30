@@ -7,7 +7,7 @@ Offline-fähige Web-App (PWA) „KochApp“: Rezepte mit Fotos und Kochmodus, Wo
 - **Einkaufsliste:** aus dem Wochenplan summiert, Einheiten zusammengeführt (g/kg, ml/l), nach Kategorie gruppiert, abhaken, Extra-Positionen, PDF; zieht den Lagerbestand ab
 - **Lager:** Bestände je Lebensmittel, Zugang/Entnahme/Inventur mit Verlauf; „Gekocht“ (im Wochenplan oder am Rezept) bucht die Zutaten automatisch ab
 - **Favoriten & Statistik:** Lieblingsrezepte, „wie oft gekocht“, Vorschläge für lange nicht gekochte Rezepte
-- **Einstellungen:** Lebensmittel verwalten, Standard-Personenzahl, Sicherung exportieren/importieren (mit Erinnerung nach 14 Tagen)
+- **Einstellungen:** Lebensmittel und Rezeptkategorien verwalten (anlegen, umbenennen, sortieren, löschen), Standard-Personenzahl, Sicherung exportieren/importieren (mit Erinnerung nach 14 Tagen)
 
 Technik und Begründungen: [DECISIONS.md](DECISIONS.md). Mögliche Erweiterungen (Mindestbestand, Sync): [ROADMAP.md](ROADMAP.md).
 

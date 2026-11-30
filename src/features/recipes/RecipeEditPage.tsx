@@ -19,6 +19,7 @@ import { goBack, navigate, useNavigationGuard } from '../../router';
 import { LebensmittelSheet } from '../settings/LebensmittelSheet';
 import { IngredientInput } from './IngredientInput';
 import { prepareFoto } from './image';
+import { useRezeptKategorien } from '../settings/KategorienPage';
 
 interface DraftZutat {
   key: string;
@@ -122,6 +123,12 @@ function RecipeForm(props: { rezept: Rezept | undefined; lebensmittel: Lebensmit
   const [neuesLm, setNeuesLm] = useState<{ zutatKey: string; name: string; einheit: Einheit } | null>(null);
   const [fotoBusy, setFotoBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const { data: kat } = useRezeptKategorien();
+  // Neues Rezept: erste Kategorie der eigenen Liste vorschlagen (falls die Standardkategorie gelöscht wurde)
+  useEffect(() => {
+    if (props.isNew && kat && kat.liste.length && !kat.liste.includes(draft.kategorie)) setDraft((d) => ({ ...d, kategorie: kat.liste[0]! }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kat]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const dirty = signature(draft) !== initialSig;
@@ -253,7 +260,7 @@ function RecipeForm(props: { rezept: Rezept | undefined; lebensmittel: Lebensmit
 
   const abbrechen = () => goBack(props.rezept ? `/rezepte/${props.rezept.id}` : '/rezepte');
 
-  const kategorien: string[] = [...REZEPT_KATEGORIEN];
+  const kategorien: string[] = [...(kat?.liste ?? REZEPT_KATEGORIEN)];
   if (draft.kategorie && !kategorien.includes(draft.kategorie)) kategorien.push(draft.kategorie);
 
   return (

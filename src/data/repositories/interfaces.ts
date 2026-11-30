@@ -50,6 +50,8 @@ export interface RezeptRepository {
   delete(id: ID): Promise<void>;
   duplicate(id: ID): Promise<Rezept>;
   setFavorit(id: ID, favorit: boolean): Promise<void>;
+  /** Setzt bei allen Rezepten der Kategorie `alt` die Kategorie `neu`. Liefert die Anzahl geänderter Rezepte. */
+  kategorieUmbenennen(alt: string, neu: string): Promise<number>;
   /** Anzahl der Wochenplan-Einträge, die das Rezept verwenden. */
   usageCount(id: ID): Promise<number>;
 }

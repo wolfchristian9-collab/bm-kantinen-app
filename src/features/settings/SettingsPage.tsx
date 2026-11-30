@@ -3,6 +3,7 @@ import { repos, type BackupVorschau, type ImportModus } from '../../data';
 import { daysBetween, formatZeitpunkt, toISODate } from '../../domain/dates';
 import { ALLE_SLOTS, type MahlzeitSlotId } from '../../domain/types';
 import { formatNumber } from '../../domain/units';
+import { rezeptKategorien } from '../../domain/kategorien';
 import { seedDemoDaten } from '../../data/seed';
 import { Page, Segmented, Sheet, Spinner, Stepper, Toggle } from '../../ui/components';
 import { confirmDialog, toast } from '../../ui/dialogs';
@@ -17,11 +18,12 @@ export function SettingsPage() {
   const { data, loading } = useQuery(
     async () => {
       const r = repos();
-      const [settings, lm] = await Promise.all([r.einstellungen.get(), r.lebensmittel.list()]);
-      return { settings, anzahlLebensmittel: lm.length };
+      const [settings, lm, rezepte] = await Promise.all([r.einstellungen.get(), r.lebensmittel.list(), r.rezepte.list()]);
+      const anzahlKategorien = rezeptKategorien(settings.rezeptKategorien, rezepte.map((x) => x.kategorie)).length;
+      return { settings, anzahlLebensmittel: lm.length, anzahlKategorien };
     },
     [],
-    ['einstellungen', 'lebensmittel'],
+    ['einstellungen', 'lebensmittel', 'rezepte'],
   );
   const share = useFileShare();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -146,6 +148,13 @@ export function SettingsPage() {
             <a class="row" href="#/einstellungen/lebensmittel" data-testid="link-lebensmittel">
               <span class="row-main">Lebensmittel</span>
               <span class="row-value">{data.anzahlLebensmittel}</span>
+              <IconChevronRight class="chevron" />
+            </a>
+          </li>
+          <li>
+            <a class="row" href="#/einstellungen/kategorien" data-testid="link-kategorien">
+              <span class="row-main">Rezeptkategorien</span>
+              <span class="row-value">{data.anzahlKategorien}</span>
               <IconChevronRight class="chevron" />
             </a>
           </li>

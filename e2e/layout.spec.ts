@@ -105,3 +105,41 @@ test('Mahlzeiten: Kaffee steht zwischen Mittagessen und Abendessen', async ({ pa
   expect(i('Kaffee')).toBeLessThan(i('Abendessen'));
   expect(text).not.toContain('Dessert');
 });
+
+test('Rezeptkategorien: anlegen, umbenennen, löschen mit Verschieben', async ({ page }) => {
+  await page.goto('./#/einstellungen');
+  await page.getByTestId('link-kategorien').click();
+  const item = (name: string) => page.getByTestId('category-item').filter({ hasText: name });
+  await expect(item('Suppe')).toContainText('1 Rezept');
+
+  // anlegen
+  await page.getByTestId('category-add').click();
+  await page.getByTestId('category-name').fill('Vorspeise');
+  await page.getByTestId('category-save').click();
+  await expect(item('Vorspeise')).toContainText('0 Rezepte');
+
+  // doppelter Name wird abgelehnt
+  await page.getByTestId('category-add').click();
+  await page.getByTestId('category-name').fill('suppe');
+  await page.getByTestId('category-save').click();
+  await expect(page.getByTestId('category-sheet')).toContainText('gibt es bereits');
+  await page.getByTestId('category-sheet').getByRole('button', { name: 'Abbrechen' }).click();
+
+  // umbenennen passt das Rezept an
+  await item('Suppe').getByRole('button').first().click();
+  await page.getByTestId('category-name').fill('Suppen & Eintöpfe');
+  await page.getByTestId('category-save').click();
+  await expect(item('Suppen & Eintöpfe')).toContainText('1 Rezept');
+
+  // löschen: Rezept wandert in Vorspeise
+  await item('Suppen & Eintöpfe').getByTestId('category-delete').click();
+  await page.getByTestId('category-target').selectOption('Vorspeise');
+  await page.getByTestId('category-delete-confirm').click();
+  await expect(item('Suppen & Eintöpfe')).toHaveCount(0);
+  await expect(item('Vorspeise')).toContainText('1 Rezept');
+
+  // Editor bietet die eigene Liste an
+  await page.goto('./#/rezepte/neu');
+  await expect(page.locator('select option', { hasText: 'Vorspeise' })).toHaveCount(1);
+  await expect(page.locator('select option', { hasText: 'Suppen & Eintöpfe' })).toHaveCount(0);
+});

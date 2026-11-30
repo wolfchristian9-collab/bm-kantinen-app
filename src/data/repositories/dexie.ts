@@ -116,6 +116,17 @@ export function createDexieRepositories(db: KantineDB, notifier = new Notifier()
         await db.rezepte.update(id, { favorit, geaendertAm: new Date().toISOString() });
         notifier.emit('rezepte');
       },
+      async kategorieUmbenennen(alt, neu) {
+        const jetzt = new Date().toISOString();
+        const n = await db.rezepte
+          .filter((r) => r.kategorie === alt)
+          .modify((r) => {
+            r.kategorie = neu;
+            r.geaendertAm = jetzt;
+          });
+        if (n) notifier.emit('rezepte');
+        return n;
+      },
       async usageCount(id) {
         const plans = await db.wochenplaene.toArray();
         return plans.reduce((n, p) => n + p.eintraege.filter((e) => e.rezeptId === id).length, 0);

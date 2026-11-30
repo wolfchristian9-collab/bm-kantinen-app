@@ -154,6 +154,8 @@ export interface Einstellungen {
   demoDatenAngelegt?: boolean;
   /** Einkaufsliste zieht den Lagerbestand ab (Standard: an) */
   lagerBeruecksichtigen?: boolean;
+  /** Selbst gepflegte Rezeptkategorien in Anzeigereihenfolge (fehlt: Standardliste) */
+  rezeptKategorien?: string[];
 }
 
 export const STANDARD_EINSTELLUNGEN: Einstellungen = {
