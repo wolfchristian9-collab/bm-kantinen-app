@@ -42,9 +42,9 @@ export default defineConfig({
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         id: base,
-        name: 'BM Kantinen App',
-        short_name: 'Kantine',
-        description: 'Rezepte, Wochenplan und Einkaufsliste für die Kantine – offline.',
+        name: 'KochApp',
+        short_name: 'KochApp',
+        description: 'Rezepte, Wochenplan und Einkaufsliste – offline.',
         lang: 'de',
         dir: 'ltr',
         start_url: base,

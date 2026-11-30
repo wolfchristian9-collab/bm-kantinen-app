@@ -45,7 +45,7 @@ export function App() {
     <div class="app-shell">
       {!fullscreen && (
         <nav class="sidebar" aria-label="Bereiche">
-          <div class="brand">BM Kantine</div>
+          <div class="brand">KochApp</div>
           {nav}
         </nav>
       )}

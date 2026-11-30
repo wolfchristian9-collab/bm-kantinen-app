@@ -138,7 +138,7 @@ test('Hauptablauf: Rezept → Wochenplan → Einkauf → PDFs → Backup', async
   // ---------- 5. Backup exportieren ----------
   await gotoTab(page, 'einstellungen');
   const backup = await clickAndShare(page, () => page.getByTestId('backup-export').click());
-  expect(backup.name).toMatch(/^bm-kantine-sicherung-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(backup.name).toMatch(/^kochapp-sicherung-\d{4}-\d{2}-\d{2}\.json$/);
   const json = JSON.parse(Buffer.from(backup.bytes).toString('utf8'));
   expect(json.app).toBe('bm-kantinen-app');
   expect(json.daten.rezepte).toHaveLength(5);

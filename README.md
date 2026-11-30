@@ -1,6 +1,6 @@
-# BM Kantinen App
+# KochApp
 
-Offline-fähige Web-App (PWA) für die Kantine: Rezepte mit Fotos und Kochmodus, Wochenplan, automatische Einkaufsliste und PDF-Export. Läuft auf iPhone und iPad (ab iOS 15) als Home-Bildschirm-App, ohne Backend, ohne Konto, ohne Tracker. Alle Daten bleiben auf dem Gerät (IndexedDB).
+Offline-fähige Web-App (PWA) „KochApp“: Rezepte mit Fotos und Kochmodus, Wochenplan, automatische Einkaufsliste und PDF-Export. Läuft auf iPhone und iPad (ab iOS 15) als Home-Bildschirm-App, ohne Backend, ohne Konto, ohne Tracker. Alle Daten bleiben auf dem Gerät (IndexedDB).
 
 - **Rezepte:** Zutaten aus Lebensmittel-Stammdaten, Schritte, Foto, Tags, Suche/Filter, Portionsregler, Kochmodus (Bildschirm bleibt an, Wischen zwischen Schritten), Rezept-PDF
 - **Wochenplan:** Mo–Fr (optional Wochenende), Rezepte je Tag mit Personenzahl, Einträge verschieben, Woche kopieren, Speiseplan-PDF (A4 quer)
@@ -124,7 +124,7 @@ Die App zeigt beim ersten Besuch in Safari selbst einen kurzen Hinweis dazu. Bei
 
 Da alle Daten nur auf dem Gerät liegen, regelmäßig sichern:
 
-- **Exportieren:** *Einstellungen → Sicherung erstellen*. Es entsteht eine Datei `bm-kantine-sicherung-JJJJ-MM-TT.json` mit allen Rezepten (inkl. Fotos und Favoriten), Lebensmitteln, Wochenplänen, Einkaufsliste, Lagerbuchungen und Kochprotokoll. Über das Teilen-Menü in *Dateien*, iCloud Drive, per AirDrop oder Mail ablegen.
+- **Exportieren:** *Einstellungen → Sicherung erstellen*. Es entsteht eine Datei `kochapp-sicherung-JJJJ-MM-TT.json` mit allen Rezepten (inkl. Fotos und Favoriten), Lebensmitteln, Wochenplänen, Einkaufsliste, Lagerbuchungen und Kochprotokoll. Über das Teilen-Menü in *Dateien*, iCloud Drive, per AirDrop oder Mail ablegen.
 - **Erinnerung:** Ist die letzte Sicherung älter als 14 Tage, erinnert die App daran.
 - **Importieren:** *Einstellungen → Sicherung importieren*, Datei auswählen, Vorschau prüfen, dann
   - **Ersetzen:** alle Daten auf dem Gerät werden durch die Sicherung ersetzt (z. B. neues Gerät)

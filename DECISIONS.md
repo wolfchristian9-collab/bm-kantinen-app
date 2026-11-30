@@ -70,7 +70,7 @@ Verkleinerung: `<img>` + `<canvas>`, Original max. 1600 px (JPEG 0,8), Thumbnail
 
 ## 7. Backup-Format
 
-JSON mit Base64-Bildern (`bm-kantine-sicherung-JJJJ-MM-TT.json`): `{ app, format, schemaVersion, exportiertAm, daten: {...} }`. Kein ZIP, weil es keine kompakte ZIP-Erzeugung ohne zusätzliche Bibliothek gibt (`CompressionStream` erst ab Safari 16.4). Fotos sind bereits JPEG-komprimiert, ZIP würde kaum etwas sparen.
+JSON mit Base64-Bildern (`kochapp-sicherung-JJJJ-MM-TT.json`): `{ app, format, schemaVersion, exportiertAm, daten: {...} }`. Kein ZIP, weil es keine kompakte ZIP-Erzeugung ohne zusätzliche Bibliothek gibt (`CompressionStream` erst ab Safari 16.4). Fotos sind bereits JPEG-komprimiert, ZIP würde kaum etwas sparen.
 
 Import mit Vorschau (Anzahl Rezepte/Fotos/Wochen, Datum) und Wahl:
 - **Ersetzen:** alles löschen, Sicherung einspielen (Installationshinweis-Status und Datum der letzten Sicherung bleiben lokal).

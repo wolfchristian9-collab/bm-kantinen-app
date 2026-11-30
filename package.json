@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "BM Kantinen App – offline-fähige PWA für Rezepte, Wochenplan und Einkaufsliste",
+  "description": "KochApp – offline-fähige PWA für Rezepte, Wochenplan und Einkaufsliste",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",

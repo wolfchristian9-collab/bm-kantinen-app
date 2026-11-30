@@ -3,7 +3,7 @@
  * Die App nutzt weder doc.html() noch SVG-Import – so bleibt das Offline-Paket klein.
  */
 const unsupported = () => {
-  throw new Error('Diese PDF-Funktion ist in der BM Kantinen App nicht enthalten.');
+  throw new Error('Diese PDF-Funktion ist in der KochApp nicht enthalten.');
 };
 export default unsupported;
 export const Canvg = { fromString: unsupported };

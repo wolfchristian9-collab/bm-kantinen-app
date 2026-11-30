@@ -1,5 +1,5 @@
 /**
- * Domain-Typen der BM Kantinen App.
+ * Domain-Typen der KochApp.
  * Reine Datentypen – keine Abhängigkeit zu UI oder Datenbank.
  * Datumswerte werden als ISO-Strings gespeichert (Tage: "YYYY-MM-DD", Zeitpunkte: volle ISO-Zeit).
  */

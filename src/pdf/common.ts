@@ -54,7 +54,7 @@ export function newDoc(orientation: 'portrait' | 'landscape'): jsPDF {
   const doc = new jsPDF({ orientation, unit: 'mm', format: 'a4', compress: true });
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(...COLORS.text);
-  doc.setProperties({ creator: 'BM Kantinen App', author: 'BM Kantinen App' });
+  doc.setProperties({ creator: 'KochApp', author: 'KochApp' });
   doc.setLanguage('de-DE');
   return doc;
 }

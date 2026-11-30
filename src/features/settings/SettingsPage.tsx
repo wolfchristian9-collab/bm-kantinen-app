@@ -39,7 +39,7 @@ export function SettingsPage() {
     share.run(
       async () => {
         const json = await repos().backup.exportieren();
-        const name = `bm-kantine-sicherung-${toISODate(new Date())}.json`;
+        const name = `kochapp-sicherung-${toISODate(new Date())}.json`;
         return new File([json], name, { type: 'application/json' });
       },
       'Datensicherung',

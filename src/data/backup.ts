@@ -73,7 +73,7 @@ export function parseBackup(json: string): BackupDatei {
   }
   const b = raw as Partial<BackupDatei> | null;
   if (!b || b.app !== BACKUP_APP_ID || typeof b.format !== 'number' || !b.daten) {
-    throw new Error('Die Datei ist keine Sicherung der BM Kantinen App.');
+    throw new Error('Die Datei ist keine Sicherung der KochApp.');
   }
   if (b.format > BACKUP_FORMAT) {
     throw new Error('Die Sicherung stammt aus einer neueren App-Version. Bitte App aktualisieren.');
