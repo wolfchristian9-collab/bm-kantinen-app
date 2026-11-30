@@ -1,9 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="112" fill="#3399ff"/>
-  <g fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M136 300h240c0 66-54 110-120 110s-120-44-120-110z" fill="#fff" stroke="none"/>
-    <path d="M110 300h292"/>
-    <path d="M200 236c-14-20 14-36 0-60M256 236c-14-20 14-36 0-60M312 236c-14-20 14-36 0-60"/>
+  <g transform="translate(256 256) scale(1.22) translate(-262 -252)">
+    <!-- Gabel -->
+    <g fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M150 104v86c0 30 18 50 46 50s46-20 46-50v-86"/>
+      <path d="M196 104v96"/>
+      <path d="M196 240v168"/>
+    </g>
+    <!-- Messer -->
+    <path d="M318 96c46 18 62 88 58 160l-2 14h-46z" fill="#fff"/>
+    <path d="M348 262v146" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"/>
   </g>
-  <text x="256" y="138" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="88" fill="#fff">BM</text>
 </svg>
